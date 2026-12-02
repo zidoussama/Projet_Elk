@@ -1,9 +1,12 @@
 const {
     buildSearchQuery,
+    buildTextQuery,
     parsePage,
     buildSort,
+    searchLogs,
     logsToCsv
 } = require("./logSearch");
+const elasticClient = require("../config/elasticsearch");
 
 describe("log search", () => {
     it("combines text, level, service and date filters", () => {
@@ -36,6 +39,37 @@ describe("log search", () => {
             }
         });
         expect(query.bool.must[0].multi_match.query).toBe("payment");
+    });
+
+    it("supports phrases, boolean operators and field-value query syntax", () => {
+        const query = buildTextQuery('"gateway timeout" OR status_code:504');
+
+        expect(query.simple_query_string.query).toBe('"gateway timeout" OR status_code:504');
+        expect(query.simple_query_string.fields).toContain("status_code");
+        expect(query.simple_query_string.flags).toContain("OR");
+    });
+
+    it("returns available service names with search results", async () => {
+        const originalSearch = elasticClient.search;
+        elasticClient.search = async params => {
+            expect(params.aggs.services.terms.field).toBe("service");
+            return {
+                hits: { hits: [], total: { value: 0 } },
+                aggregations: {
+                    services: { buckets: [{ key: "orders" }, { key: "payments" }] }
+                }
+            };
+        };
+
+        try {
+            await expect(searchLogs()).resolves.toMatchObject({
+                services: ["orders", "payments"],
+                results: [],
+                total: 0
+            });
+        } finally {
+            elasticClient.search = originalSearch;
+        }
     });
 
     it("normalizes warning aliases in level filters and exported logs", () => {

@@ -4,6 +4,7 @@ import type {
   DashboardLogSearchResponse,
   DashboardEvolutionInterval,
   DashboardStatsResponse,
+  LogSearchQuery,
 } from '../types/dashboard'
 import type {
   UploadedFileListResponse,
@@ -84,4 +85,11 @@ export async function getLatestDashboardLogs(): Promise<DashboardLogRecord[]> {
     service: log.service || '—',
     message: log.message || '—',
   }))
+}
+
+export async function searchLogs(
+  params: LogSearchQuery = {},
+): Promise<DashboardLogSearchResponse> {
+  const { data } = await api.get<DashboardLogSearchResponse>('/logs/search', { params })
+  return data
 }

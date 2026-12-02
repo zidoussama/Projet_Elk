@@ -221,12 +221,17 @@ registry.registerPath({
                 "application/json": {
                     schema: {
                         type: "object",
-                        required: ["page", "size", "total", "results"],
+                        required: ["page", "size", "total", "results", "services"],
                         properties: {
                             page: { type: "integer", example: 1 },
                             size: { type: "integer", example: 50 },
                             total: { type: "integer", example: 120 },
-                            results: { type: "array", items: { type: "object" } }
+                            results: { type: "array", items: { type: "object" } },
+                            services: {
+                                type: "array",
+                                items: { type: "string" },
+                                description: "Service names available for filtering"
+                            }
                         }
                     }
                 }

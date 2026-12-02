@@ -470,7 +470,8 @@
                     "page",
                     "size",
                     "total",
-                    "results"
+                    "results",
+                    "services"
                   ],
                   "properties": {
                     "page": {
@@ -490,6 +491,13 @@
                       "items": {
                         "type": "object"
                       }
+                    },
+                    "services": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Service names available for filtering"
                     }
                   }
                 }

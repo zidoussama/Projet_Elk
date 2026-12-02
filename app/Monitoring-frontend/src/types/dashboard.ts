@@ -42,6 +42,8 @@ export interface DashboardLogRecord {
 }
 
 export interface DashboardSearchLog {
+  id?: string
+  index?: string
   level?: string
   service?: string
   message?: string
@@ -54,4 +56,15 @@ export interface DashboardLogSearchResponse {
   size: number
   total: number
   results: DashboardSearchLog[]
+  services?: string[]
+}
+
+export interface LogSearchQuery {
+  text?: string
+  level?: string
+  service?: string
+  from?: string
+  to?: string
+  page?: number
+  sort?: 'asc' | 'desc'
 }

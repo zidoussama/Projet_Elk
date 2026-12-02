@@ -6,6 +6,40 @@ const {
 
 const PAGE_SIZE = 50;
 const INDEX_PATTERN = "logs-ecom-*";
+const SEARCH_FIELDS = [
+    "message",
+    "event_type",
+    "service",
+    "level",
+    "event_id",
+    "environment",
+    "status",
+    "status_code",
+    "order_id",
+    "user_id"
+];
+
+function buildTextQuery(text) {
+    const usesQuerySyntax = /["()]|\b(?:AND|OR|NOT)\b|\b[\w.]+:/.test(text);
+    if (!usesQuerySyntax) {
+        return {
+            multi_match: {
+                query: text,
+                fields: SEARCH_FIELDS,
+                fuzziness: "AUTO"
+            }
+        };
+    }
+
+    return {
+        simple_query_string: {
+            query: text,
+            fields: SEARCH_FIELDS,
+            default_operator: "and",
+            flags: "AND|OR|NOT|PHRASE|PRECEDENCE|ESCAPE"
+        }
+    };
+}
 
 function buildSearchQuery(params = {}) {
     const filters = [];
@@ -37,13 +71,7 @@ function buildSearchQuery(params = {}) {
 
     const query = { bool: { filter: filters } };
     if (text) {
-        query.bool.must = [{
-            multi_match: {
-                query: text,
-                fields: ["message", "event_type", "service", "level", "event_id"],
-                fuzziness: "AUTO"
-            }
-        }];
+        query.bool.must = [buildTextQuery(text)];
     }
 
     return query;
@@ -69,7 +97,12 @@ async function searchLogs(params = {}) {
         from: (page - 1) * size,
         size,
         query: buildSearchQuery(params),
-        sort: buildSort(params.sort)
+        sort: buildSort(params.sort),
+        aggs: {
+            services: {
+                terms: { field: "service", size: 100 }
+            }
+        }
     });
 
     const hits = response.hits?.hits || [];
@@ -81,6 +114,7 @@ async function searchLogs(params = {}) {
         page,
         size,
         total: totalValue,
+        services: response.aggregations?.services?.buckets?.map(bucket => String(bucket.key)) || [],
         results: hits.map(hit => ({
             id: hit._id,
             index: hit._index,
@@ -126,6 +160,7 @@ function logsToCsv(logs) {
 module.exports = {
     PAGE_SIZE,
     buildSearchQuery,
+    buildTextQuery,
     parsePage,
     buildSort,
     searchLogs,
