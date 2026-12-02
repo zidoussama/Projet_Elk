@@ -1,6 +1,7 @@
 const path = require("node:path");
 const { File } = require("../Models/FilesModels");
-const { reconcileLogstashUploads } = require("../services/fileIngestion");
+const { reconcileLogstashUploadsIfDue } = require("../services/fileIngestion");
+const { parseFileListQuery } = require("../services/fileListing");
 
 exports.getFile = async (req, res) => {
     try {
@@ -30,19 +31,48 @@ exports.getFile = async (req, res) => {
 };
 
 exports.getAllFiles = async (req, res) => {
+    let query;
+    try {
+        query = parseFileListQuery(req.query);
+    } catch (error) {
+        return res.status(400).json({ error: error.message });
+    }
+
     try {
         try {
-            await reconcileLogstashUploads();
+            await reconcileLogstashUploadsIfDue();
         } catch (error) {
             console.warn("Logstash reconciliation unavailable:", error.message);
         }
 
-        const files = await File.find()
+        const [total, logTotals] = await Promise.all([
+            File.countDocuments(query.filter),
+            File.aggregate([
+                { $match: query.filter },
+                {
+                    $group: {
+                        _id: null,
+                        totalIndexedLogs: { $sum: { $ifNull: ["$logCount", 0] } }
+                    }
+                }
+            ])
+        ]);
+        const pages = Math.max(1, Math.ceil(total / query.limit));
+        const page = Math.min(query.page, pages);
+        const files = await File.find(query.filter)
             .select("-content")
-            .sort({ uploadDate: -1 });
+            .sort(query.sort)
+            .skip((page - 1) * query.limit)
+            .limit(query.limit)
+            .lean();
 
         return res.status(200).json({
-            count: files.length,
+            count: total,
+            total,
+            totalIndexedLogs: logTotals[0]?.totalIndexedLogs || 0,
+            page,
+            limit: query.limit,
+            pages,
             files
         });
     } catch (error) {

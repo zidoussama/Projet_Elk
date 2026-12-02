@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios'
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
@@ -63,6 +63,7 @@ function getFileTypeLabel(type: string): string {
 function FilesPage() {
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [status, setStatus] = useState<FileStatus>('all')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
@@ -73,9 +74,33 @@ function FilesPage() {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [actionError, setActionError] = useState('')
 
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 300)
+    return () => window.clearTimeout(timeout)
+  }, [search])
+
+  const listQuery = {
+    page,
+    limit: PAGE_SIZE,
+    search: debouncedSearch || undefined,
+    status,
+    from: fromDate || undefined,
+    to: toDate || undefined,
+    sortBy: sortField,
+    sortOrder: sortDirection,
+  }
   const filesQuery = useQuery({
-    queryKey: FILES_QUERY_KEY,
-    queryFn: getUploadedFiles,
+    queryKey: [...FILES_QUERY_KEY, listQuery],
+    queryFn: () => getUploadedFiles({
+      page,
+      limit: PAGE_SIZE,
+      search: debouncedSearch || undefined,
+      status,
+      from: fromDate || undefined,
+      to: toDate || undefined,
+      sortBy: sortField,
+      sortOrder: sortDirection,
+    }),
     refetchInterval: (query) => query.state.data?.files.some(
       (file) => file.status === 'ingesting',
     ) ? 3000 : false,
@@ -111,36 +136,14 @@ function FilesPage() {
     onError: (error) => setActionError(getErrorMessage(error)),
   })
 
-  const queriedFiles = filesQuery.data?.files
-  const allFiles = useMemo<UploadedFile[]>(() => queriedFiles ?? [], [queriedFiles])
-  const filteredFiles = useMemo(() => {
-    const normalizedSearch = search.trim().toLowerCase()
-    const start = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : null
-    const end = toDate ? new Date(`${toDate}T23:59:59.999`).getTime() : null
-
-    return allFiles
-      .filter((file) => !normalizedSearch || file.filename.toLowerCase().includes(normalizedSearch))
-      .filter((file) => status === 'all' || file.status === status)
-      .filter((file) => {
-        const uploadedAt = new Date(file.uploadDate).getTime()
-        return (start === null || uploadedAt >= start) && (end === null || uploadedAt <= end)
-      })
-      .sort((left, right) => {
-        const comparison = sortField === 'filename' || sortField === 'status'
-          ? left[sortField].localeCompare(right[sortField])
-          : sortField === 'uploadDate'
-            ? new Date(left.uploadDate).getTime() - new Date(right.uploadDate).getTime()
-            : (left[sortField] ?? 0) - (right[sortField] ?? 0)
-        return sortDirection === 'asc' ? comparison : -comparison
-      })
-  }, [allFiles, fromDate, search, sortDirection, sortField, status, toDate])
-
-  const totalPages = Math.max(1, Math.ceil(filteredFiles.length / PAGE_SIZE))
-  const currentPage = Math.min(page, totalPages)
-  const pageFiles = filteredFiles.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
-  const totalIndexedLogs = allFiles.reduce((sum, file) => sum + (file.logCount ?? 0), 0)
+  const pageFiles: UploadedFile[] = filesQuery.data?.files ?? []
+  const totalFiles = filesQuery.data?.total ?? 0
+  const totalIndexedLogs = filesQuery.data?.totalIndexedLogs ?? 0
+  const totalPages = Math.max(1, filesQuery.data?.pages ?? 1)
+  const currentPage = filesQuery.data?.page ?? page
 
   function changeSort(field: SortField) {
+    setPage(1)
     if (sortField === field) {
       setSortDirection((direction) => direction === 'asc' ? 'desc' : 'asc')
     } else {
@@ -167,8 +170,8 @@ function FilesPage() {
     downloadMutation.mutate(file)
   }
 
-  const from = filteredFiles.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1
-  const to = Math.min(currentPage * PAGE_SIZE, filteredFiles.length)
+  const from = totalFiles === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1
+  const to = Math.min(currentPage * PAGE_SIZE, totalFiles)
 
   return (
     <div className="files-page">
@@ -269,7 +272,7 @@ function FilesPage() {
 
         {filtersOpen && (
           <div className="files-filter-details">
-            <span>{filteredFiles.length.toLocaleString()} matching files</span>
+            <span>{totalFiles.toLocaleString()} matching files</span>
             <button type="button" onClick={resetFilters}>Clear filters</button>
           </div>
         )}
@@ -288,7 +291,7 @@ function FilesPage() {
           <div className="files-table-heading">
             <div>
               <h2 id="uploaded-files-title">Uploaded files</h2>
-              <p>{allFiles.length.toLocaleString()} files · {totalIndexedLogs.toLocaleString()} indexed logs</p>
+              <p>{totalFiles.toLocaleString()} files · {totalIndexedLogs.toLocaleString()} indexed logs</p>
             </div>
             <button
               type="button"
@@ -372,13 +375,13 @@ function FilesPage() {
           </div>
 
           <div className="files-pagination">
-            <span>Showing {from}–{to} of {filteredFiles.length.toLocaleString()} files</span>
+            <span>Showing {from}–{to} of {totalFiles.toLocaleString()} files</span>
             <nav aria-label="Files pagination">
               <button
                 type="button"
                 aria-label="Previous page"
                 disabled={currentPage <= 1}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                onClick={() => setPage(Math.max(1, currentPage - 1))}
               >
                 <ChevronLeft size={15} />
               </button>
@@ -401,7 +404,7 @@ function FilesPage() {
                 type="button"
                 aria-label="Next page"
                 disabled={currentPage >= totalPages}
-                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
               >
                 <ChevronRight size={15} />
               </button>

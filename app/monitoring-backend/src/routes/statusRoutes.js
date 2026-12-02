@@ -3,7 +3,7 @@ const mongoose = require("mongoose");
 const { File } = require("../Models/FilesModels");
 const {
     reconcileUploadedFile,
-    reconcileLogstashUploads
+    reconcileLogstashUploadsIfDue
 } = require("../services/fileIngestion");
 
 const router = express.Router();
@@ -33,7 +33,7 @@ router.get("/stream", (req, res) => {
 
     const sendStatus = async () => {
         try {
-            await reconcileLogstashUploads();
+            await reconcileLogstashUploadsIfDue();
             const files = await File.find()
                 .select("-content")
                 .sort({ uploadDate: -1 });

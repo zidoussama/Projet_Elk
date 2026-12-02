@@ -7,6 +7,7 @@ import type {
 } from '../types/dashboard'
 import type {
   UploadedFileListResponse,
+  UploadedFileListQuery,
   UploadPreviewResponse,
   UploadResponse,
 } from '../types/files'
@@ -31,8 +32,10 @@ export async function uploadLogFile(file: File): Promise<UploadResponse> {
   return data
 }
 
-export async function getUploadedFiles(): Promise<UploadedFileListResponse> {
-  const { data } = await api.get<UploadedFileListResponse>('/logs')
+export async function getUploadedFiles(
+  params: UploadedFileListQuery = {},
+): Promise<UploadedFileListResponse> {
+  const { data } = await api.get<UploadedFileListResponse>('/logs', { params })
   return data
 }
 

@@ -4,6 +4,10 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { normalizeLogRecord } = require("../utils/logLevel");
 
+const LOGSTASH_RECONCILE_INTERVAL_MS = 30000;
+let lastLogstashReconcileAt = 0;
+let logstashReconciliation;
+
 function parseCsvRows(content) {
     const rows = [];
     let row = [];
@@ -327,6 +331,25 @@ async function reconcileLogstashUploads() {
     }
 }
 
+function reconcileLogstashUploadsIfDue() {
+    if (logstashReconciliation) {
+        return logstashReconciliation;
+    }
+
+    const now = Date.now();
+    if (now - lastLogstashReconcileAt < LOGSTASH_RECONCILE_INTERVAL_MS) {
+        return Promise.resolve();
+    }
+
+    lastLogstashReconcileAt = now;
+    logstashReconciliation = reconcileLogstashUploads()
+        .finally(() => {
+            logstashReconciliation = null;
+        });
+
+    return logstashReconciliation;
+}
+
 module.exports = {
     buildDocuments,
     parseCsvRows,
@@ -335,5 +358,6 @@ module.exports = {
     processUploadedFile,
     reconcileUploadedFile,
     reconcileLogstashUploads,
+    reconcileLogstashUploadsIfDue,
     writeLogstashUpload
 };

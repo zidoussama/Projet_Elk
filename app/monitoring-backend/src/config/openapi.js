@@ -347,23 +347,56 @@ registry.registerPath({
     method: "get",
     path: "/api/logs",
     tags: ["Logs"],
-    summary: "List uploaded files",
+    summary: "List uploaded files with server-side filtering and pagination",
+    request: {
+        query: z.object({
+            page: z.coerce.number().int().positive().optional(),
+            limit: z.coerce.number().int().positive().max(100).optional(),
+            search: z.string().max(100).optional(),
+            status: z.enum(["all", "indexed", "ingesting", "validated", "failed"]).optional(),
+            from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+            to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+            sortBy: z.enum(["filename", "uploadDate", "size", "status", "logCount"]).optional(),
+            sortOrder: z.enum(["asc", "desc"]).optional()
+        })
+    },
     responses: {
         200: {
-            description: "Stored file metadata",
+            description: "Paginated stored file metadata",
             content: {
                 "application/json": {
                     schema: {
                         type: "object",
-                        required: ["count", "files"],
+                        required: [
+                            "count",
+                            "total",
+                            "totalIndexedLogs",
+                            "page",
+                            "limit",
+                            "pages",
+                            "files"
+                        ],
                         properties: {
-                            count: { type: "integer", example: 1 },
+                            count: { type: "integer", description: "Total files matching the filters", example: 1284 },
+                            total: { type: "integer", description: "Total files matching the filters", example: 1284 },
+                            totalIndexedLogs: { type: "integer", description: "Indexed logs belonging to files matching the filters", example: 8400000 },
+                            page: { type: "integer", example: 1 },
+                            limit: { type: "integer", example: 25 },
+                            pages: { type: "integer", example: 52 },
                             files: {
                                 type: "array",
                                 items: fileSchema
                             }
                         }
                     }
+                }
+            }
+        },
+        400: {
+            description: "Invalid file-list query parameters",
+            content: {
+                "application/json": {
+                    schema: errorResponse
                 }
             }
         }

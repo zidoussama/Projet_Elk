@@ -68,7 +68,7 @@ function UploadPage() {
 
   const filesQuery = useQuery({
     queryKey: FILES_QUERY_KEY,
-    queryFn: getUploadedFiles,
+    queryFn: () => getUploadedFiles(),
     refetchInterval: (query) => query.state.data?.files.some(
       (file) => file.status === 'ingesting',
     ) ? 3000 : false,

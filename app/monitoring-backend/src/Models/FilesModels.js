@@ -52,4 +52,8 @@ const fileSchema = new mongoose.Schema({
     uploadDate: { type: Date, default: Date.now }
 });
 
+fileSchema.index({ uploadDate: -1, _id: -1 });
+fileSchema.index({ status: 1, uploadDate: -1, _id: -1 });
+fileSchema.index({ filename: 1 });
+
 exports.File = mongoose.model('File', fileSchema);
