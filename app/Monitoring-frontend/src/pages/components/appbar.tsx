@@ -8,7 +8,7 @@ import {
   Search,
   Upload,
 } from 'lucide-react'
-import type { DashboardAppBarProps, DashboardNavItem } from '../../../types/dashboard'
+import type { DashboardAppBarProps, DashboardNavItem } from '../../types/dashboard'
 import './shell.css'
 
 const navigation: { label: DashboardNavItem; href: string; icon: typeof LayoutDashboard }[] = [

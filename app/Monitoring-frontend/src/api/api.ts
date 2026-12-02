@@ -5,6 +5,47 @@ import type {
   DashboardEvolutionInterval,
   DashboardStatsResponse,
 } from '../types/dashboard'
+import type {
+  UploadedFileListResponse,
+  UploadPreviewResponse,
+  UploadResponse,
+} from '../types/files'
+
+export async function previewLogFile(file: File): Promise<UploadPreviewResponse> {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const { data } = await api.post<UploadPreviewResponse>('/logs/preview', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+  return data
+}
+
+export async function uploadLogFile(file: File): Promise<UploadResponse> {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const { data } = await api.post<UploadResponse>('/logs/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+  return data
+}
+
+export async function getUploadedFiles(): Promise<UploadedFileListResponse> {
+  const { data } = await api.get<UploadedFileListResponse>('/logs')
+  return data
+}
+
+export async function deleteUploadedFile(id: string): Promise<void> {
+  await api.delete(`/logs/${id}`)
+}
+
+export async function downloadUploadedFile(id: string): Promise<Blob> {
+  const { data } = await api.get<Blob>(`/logs/${id}/download`, {
+    responseType: 'blob',
+  })
+  return data
+}
 
 export async function getDashboardStats(
   interval: DashboardEvolutionInterval = 'hour',

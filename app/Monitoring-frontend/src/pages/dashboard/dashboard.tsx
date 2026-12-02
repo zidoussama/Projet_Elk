@@ -23,8 +23,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import AppBar from './components/appbar'
-import Footer from './components/footer'
+import AppBar from '../components/appbar'
+import Footer from '../components/footer'
 import type {
   DashboardEvolutionInterval,
   DashboardLevelSummary,

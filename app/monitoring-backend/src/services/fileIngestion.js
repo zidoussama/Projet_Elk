@@ -101,6 +101,28 @@ function buildDocuments(file) {
         }));
 }
 
+function getLogstashWatchDirectory() {
+    return process.env.LOGSTASH_WATCH_DIR ||
+        path.resolve(__dirname, "../../../../docker/elk/logs");
+}
+
+async function getLogstashFileSize(uploadId, filename) {
+    const filePath = path.join(
+        getLogstashWatchDirectory(),
+        `${uploadId}_${path.basename(filename)}`
+    );
+
+    try {
+        const stats = await fs.stat(filePath);
+        return stats.isFile() ? stats.size : 0;
+    } catch (error) {
+        if (error.code === "ENOENT") {
+            return 0;
+        }
+        throw error;
+    }
+}
+
 async function processUploadedFile(fileId) {
     const file = await File.findById(fileId);
     if (!file) {
@@ -129,8 +151,7 @@ async function processUploadedFile(fileId) {
 }
 
 async function writeLogstashUpload(file) {
-    const watchDir = process.env.LOGSTASH_WATCH_DIR ||
-        path.resolve(__dirname, "../../../../docker/elk/logs");
+    const watchDir = getLogstashWatchDirectory();
     await fs.mkdir(watchDir, { recursive: true });
 
     const filename = path.basename(file.filename);
@@ -269,26 +290,34 @@ async function reconcileLogstashUploads() {
             continue;
         }
 
+        const fileSize = await getLogstashFileSize(uploadId, filename);
+        const update = {
+            $set: {
+                filename,
+                type: resolvedFormat,
+                sourceFormat: resolvedFormat,
+                status: "indexed",
+                logCount: bucket.doc_count,
+                indexedCount: bucket.doc_count,
+                indexedAt: new Date(),
+                ingestionType: "logstash",
+                uploadId,
+                indexingError: undefined
+            },
+            $setOnInsert: {
+                uploadDate: new Date()
+            }
+        };
+
+        if (fileSize > 0) {
+            update.$max = { size: fileSize };
+        } else {
+            update.$setOnInsert.size = 0;
+        }
+
         await File.findOneAndUpdate(
             { uploadId },
-            {
-                $set: {
-                    filename,
-                    type: resolvedFormat,
-                    sourceFormat: resolvedFormat,
-                    size: 0,
-                    status: "indexed",
-                    logCount: bucket.doc_count,
-                    indexedCount: bucket.doc_count,
-                    indexedAt: new Date(),
-                    ingestionType: "logstash",
-                    uploadId,
-                    indexingError: undefined
-                },
-                $setOnInsert: {
-                    uploadDate: new Date()
-                }
-            },
+            update,
             {
                 upsert: true,
                 runValidators: true,
@@ -301,6 +330,8 @@ async function reconcileLogstashUploads() {
 module.exports = {
     buildDocuments,
     parseCsvRows,
+    getLogstashFileSize,
+    getLogstashWatchDirectory,
     processUploadedFile,
     reconcileUploadedFile,
     reconcileLogstashUploads,

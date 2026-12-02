@@ -1,7 +1,14 @@
 const mongoose = require("mongoose");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const elasticClient = require("../config/elasticsearch");
+const { File } = require("../Models/FilesModels");
 const {
     buildDocuments,
-    parseCsvRows
+    parseCsvRows,
+    getLogstashFileSize,
+    reconcileLogstashUploads
 } = require("./fileIngestion");
 
 function createFile(type, content) {
@@ -54,5 +61,71 @@ describe("file ingestion documents", () => {
                 ["level", "message"],
                 ["INFO", "Started, ready"]
             ]);
+    });
+});
+
+describe("Logstash upload size reconciliation", () => {
+    it("reads the source file size and uses a non-destructive size update", async () => {
+        const uploadId = "u_20261201_abcd";
+        const filename = "logs.csv";
+        const content = "timestamp,level,message\n2026-12-01T10:00:00Z,INFO,Ready\n";
+        const watchDir = await fs.mkdtemp(path.join(os.tmpdir(), "elk-upload-"));
+        const watchPath = path.join(watchDir, `${uploadId}_${filename}`);
+        const previousWatchDir = process.env.LOGSTASH_WATCH_DIR;
+        const originalSearch = elasticClient.search;
+        const originalFindOneAndUpdate = File.findOneAndUpdate;
+        let updateArguments;
+
+        try {
+            process.env.LOGSTASH_WATCH_DIR = watchDir;
+            await fs.writeFile(watchPath, content);
+            elasticClient.search = async () => ({
+                aggregations: {
+                    uploads: {
+                        buckets: [{
+                            key: uploadId,
+                            doc_count: 1,
+                            files: {
+                                buckets: [{ key: `/logs/${uploadId}_${filename}` }]
+                            },
+                            formats: {
+                                buckets: [{ key: "csv" }]
+                            }
+                        }]
+                    }
+                }
+            });
+            File.findOneAndUpdate = async (...args) => {
+                updateArguments = args;
+                return null;
+            };
+
+            expect(await getLogstashFileSize(uploadId, filename))
+                .toBe(Buffer.byteLength(content));
+
+            await reconcileLogstashUploads();
+
+            expect(updateArguments[1].$max).toEqual({
+                size: Buffer.byteLength(content)
+            });
+            expect(updateArguments[1].$set).not.toHaveProperty("size");
+
+            await fs.unlink(watchPath);
+            updateArguments = undefined;
+            await reconcileLogstashUploads();
+
+            expect(updateArguments[1].$set).not.toHaveProperty("size");
+            expect(updateArguments[1].$max).toBeUndefined();
+            expect(updateArguments[1].$setOnInsert.size).toBe(0);
+        } finally {
+            elasticClient.search = originalSearch;
+            File.findOneAndUpdate = originalFindOneAndUpdate;
+            if (previousWatchDir === undefined) {
+                delete process.env.LOGSTASH_WATCH_DIR;
+            } else {
+                process.env.LOGSTASH_WATCH_DIR = previousWatchDir;
+            }
+            await fs.rm(watchDir, { recursive: true, force: true });
+        }
     });
 });
