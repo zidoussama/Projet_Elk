@@ -34,6 +34,45 @@
               "level": {
                 "type": "keyword"
               },
+              "request_id": {
+                "type": "keyword"
+              },
+              "trace_id": {
+                "type": "keyword"
+              },
+              "span_id": {
+                "type": "keyword"
+              },
+              "http_method": {
+                "type": "keyword"
+              },
+              "http_route": {
+                "type": "keyword"
+              },
+              "status_code": {
+                "type": "short"
+              },
+              "latency_ms": {
+                "type": "long"
+              },
+              "service_version": {
+                "type": "keyword"
+              },
+              "host_name": {
+                "type": "keyword"
+              },
+              "deployment_region": {
+                "type": "keyword"
+              },
+              "error_type": {
+                "type": "keyword"
+              },
+              "error_code": {
+                "type": "keyword"
+              },
+              "error_message": {
+                "type": "text"
+              },
               "ip": {
                 "type": "ip"
               },
