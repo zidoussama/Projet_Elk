@@ -6,6 +6,10 @@ Streams the current uploaded-file status list using Server-Sent Events (SSE).
 This is intended for a monitoring screen that needs updates without repeatedly
 issuing ordinary HTTP requests.
 
+**Authentication status:** unlike the other custom API routes, this route
+currently does not apply the Better Auth session middleware. See the
+[route catalog](RouteDocumentation.md).
+
 ## Request
 
 ```http

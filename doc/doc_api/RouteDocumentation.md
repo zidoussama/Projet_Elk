@@ -13,19 +13,19 @@ Authentication and Better Auth plugin routes are documented separately in
 
 ## Route catalog
 
-| Method | Route | Documentation |
-|---|---|---|
-| `GET` | `/health` | [Health](HealthRoute.md) |
-| `GET` | `/api/dashboard/stats` | [Dashboard statistics](DashboardStatsRoute.md) |
-| `POST` | `/api/logs/preview` | [Preview a log file](LogPreviewRoute.md) |
-| `POST` | `/api/logs/upload` | [Upload a log file](LogUploadRoute.md) |
-| `GET` | `/api/logs` | [List log files](LogFilesRoute.md) |
-| `GET` | `/api/logs/:id/status` | [Get file status](LogFileStatusRoute.md) |
-| `GET` | `/api/logs/stream` | [Stream file status](LogFileStreamRoute.md) |
-| `GET` | `/api/logs/:id/download` | [Download a log file](LogFileDownloadRoute.md) |
-| `DELETE` | `/api/logs/:id` | [Delete a log file](LogFileDeleteRoute.md) |
-| `GET` | `/api/logs/search` | [Search logs](LogSearchRoute.md) |
-| `GET` | `/api/logs/search/export` | [Export logs](LogExportRoute.md) |
+| Method | Route | Authentication | Documentation |
+|---|---|---|---|
+| `GET` | `/health` | Better Auth session required | [Health](HealthRoute.md) |
+| `GET` | `/api/dashboard/stats` | Better Auth session required | [Dashboard statistics](DashboardStatsRoute.md) |
+| `POST` | `/api/logs/preview` | Better Auth session required | [Preview a log file](LogPreviewRoute.md) |
+| `POST` | `/api/logs/upload` | Better Auth session required | [Upload a log file](LogUploadRoute.md) |
+| `GET` | `/api/logs` | Better Auth session required | [List log files](LogFilesRoute.md) |
+| `GET` | `/api/logs/:id/status` | Better Auth session required | [Get file status](LogFileStatusRoute.md) |
+| `GET` | `/api/logs/stream` | **No session middleware currently** | [Stream file status](LogFileStreamRoute.md) |
+| `GET` | `/api/logs/:id/download` | Better Auth session required | [Download a log file](LogFileDownloadRoute.md) |
+| `DELETE` | `/api/logs/:id` | Better Auth session required | [Delete a log file](LogFileDeleteRoute.md) |
+| `GET` | `/api/logs/search` | Better Auth session required | [Search logs](LogSearchRoute.md) |
+| `GET` | `/api/logs/search/export` | Better Auth session required | [Export logs](LogExportRoute.md) |
 
 ## Cross-cutting behavior
 
@@ -34,5 +34,8 @@ Authentication and Better Auth plugin routes are documented separately in
 - Uploaded files are persisted in MongoDB and indexed through the ELK pipeline.
 - Log search and dashboard routes read from the `logs-ecom-*` Elasticsearch index pattern.
 - Error responses use a JSON object with an `error` property.
-- The current implementation does not apply custom authentication middleware to these routes.
-  Protect them before exposing the service outside a trusted local environment.
+- Authentication on the listed protected routes validates a Better Auth session;
+  it does not enforce application roles.
+- `/api/logs/stream` is the documented exception and currently has no session
+  middleware.
+- See [Authentication](Authentication.md) for the middleware flow and setup.

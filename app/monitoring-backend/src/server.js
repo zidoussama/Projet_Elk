@@ -49,9 +49,11 @@ async function startServer() {
         console.log("MongoDB connected successfully");
 
         // 2. Initialize Better Auth using existing Mongoose connection
-        const { toNodeHandler } = await import("better-auth/node");
+        const { fromNodeHeaders, toNodeHandler } = await import("better-auth/node");
         const { createAuth, ensureUserRoles } = await import("../src/Auth/auth.js");
         const auth = createAuth(mongoose.connection.db);
+        app.locals.auth = auth;
+        app.locals.fromNodeHeaders = fromNodeHeaders;
         await ensureUserRoles(mongoose.connection.db);
 
         // 3. Mount Better Auth BEFORE express.json()

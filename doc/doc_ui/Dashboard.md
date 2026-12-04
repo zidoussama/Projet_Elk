@@ -2,9 +2,10 @@
 
 ## Accès et structure
 
-`App.tsx` rend `Dashboard` comme écran initial. Le dashboard est composé de
-l’en-tête (`AppBar`), du contenu principal et du pied de page (`Footer`).
-Il ne dépend pas d’une route React Router.
+`App.tsx` rend `Dashboard` pour le hash vide, `#`, ou `#dashboard`, si le
+marqueur UI `sessionActive=true` est présent. Le dashboard est composé de
+l’en-tête (`AppBar`), du contenu principal et du pied de page (`Footer`). La
+navigation utilise les hashes et ne dépend pas de React Router.
 
 ## En-tête et navigation
 
@@ -12,9 +13,10 @@ L’en-tête affiche la marque LogSight, une navigation et un résumé de compte
 L’élément « Dashboard » est actif par défaut. Les autres entrées sont
 « Upload », « Files », « Search », « History » et « Kibana ».
 
-Chaque entrée pointe vers une ancre (`#upload`, `#files`, etc.). Le code du
-dashboard ne contient pas les sections correspondantes; ces éléments constituent
-donc des destinations d’interface, pas des écrans opérationnels reliés ici.
+Les entrées « Upload », « Files », « Search » et « Kibana » pointent vers des
+écrans montés par `App.tsx`. « History » et « metrics » pointent vers des hashes
+qui ne sont pas routés actuellement et rendent la page 404. La liste détaillée
+des écrans se trouve dans [Architecture](Architecture.md).
 Les informations de compte utilisent par défaut le nom « Alex Morgan » et le
 rôle « DevOps Engineer »; l’avatar est calculé à partir des initiales. Aucun
 chargement du compte courant n’est effectué dans ce composant.
@@ -83,8 +85,8 @@ frontend.
 ## Actions rapides
 
 Les trois lignes « Upload logs », « Search logs » et « Open Kibana » pointent
-respectivement vers `#upload`, `#search` et `#kibana`. Elles sont présentées
-comme des raccourcis, mais le code consulté n’implémente pas les écrans ciblés.
+respectivement vers `#upload`, `#search` et `#kibana`, écrans montés dans
+`App.tsx`.
 
 ## Pied de page
 

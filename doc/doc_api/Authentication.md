@@ -10,8 +10,9 @@ http://localhost:3000/api/auth
 ```
 
 The implementation is in
-[Auth/auth.js](../app/monitoring-backend/Auth/auth.js), and the Better Auth handler
-is mounted in [src/server.js](../app/monitoring-backend/src/server.js).
+[src/Auth/auth.js](../../app/monitoring-backend/src/Auth/auth.js), and the Better
+Auth handler is mounted in
+[src/server.js](../../app/monitoring-backend/src/server.js).
 
 The current configuration provides:
 
@@ -145,13 +146,13 @@ POST {{baseUrl}}/api/auth/change-password
 ### Request a password reset
 
 ```http
-POST {{baseUrl}}/api/auth/forget-password
+POST {{baseUrl}}/api/auth/request-password-reset
 ```
 
 ```json
 {
   "email": "test@example.com",
-  "redirectTo": "http://localhost:5173/reset-password"
+  "redirectTo": "http://localhost:5173"
 }
 ```
 
@@ -290,9 +291,40 @@ the same session cookie and `Origin` header requirements.
 
 - No OAuth providers are configured.
 - No email or SMTP provider is configured.
-- No custom application routes currently enforce roles; the existing `/test` and
-  `/health` routes are not admin-only.
-- Custom admin/user application routes should check the authenticated session
-  and the user's role before performing protected operations.
+- The custom API middleware authenticates sessions but does not apply
+  role-based authorization to application routes.
 - `JWT_SECRET` and `JWT_EXPIRES_IN` are legacy variables and are not used by
   Better Auth.
+
+## Session authentication for custom API routes
+
+The backend's
+[AuthMiddleware.js](../../app/monitoring-backend/src/middleware/AuthMiddleware.js)
+converts the incoming Express request headers to the format expected by
+Better Auth and calls `auth.api.getSession()`. On success, the middleware
+attaches the authenticated user to `req.user` and the session to
+`req.authSession`; if there is no valid session, the protected route returns
+`401 Unauthorized`.
+
+The middleware is initialized with the Better Auth instance and
+`fromNodeHeaders` in [src/server.js](../../app/monitoring-backend/src/server.js).
+The frontend Axios instance sends the Better Auth cookie using
+`withCredentials: true`. It does not send the session as a Bearer token.
+
+The following custom API route groups currently use this middleware:
+
+- `/health`;
+- `/api/dashboard/*`;
+- `/api/logs/preview` and `/api/logs/upload`;
+- `/api/logs`, `/api/logs/:id/status`, `/api/logs/:id/download`, and
+  `/api/logs/:id`;
+- `/api/logs/search` and `/api/logs/search/export`.
+
+**Exception:** `GET /api/logs/stream` currently does not use the middleware.
+This is a current implementation gap; do not assume all custom endpoints are
+protected. The session middleware authenticates users but does not enforce
+application roles on these custom route groups.
+
+The `sessionActive=true` cookie used by the React app is only a client-side
+navigation marker. It is not a Better Auth credential and does not authorize API
+requests.

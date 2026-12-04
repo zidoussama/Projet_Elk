@@ -35,8 +35,8 @@ export default function LoginPage() {
       }
 
       setSuccess('Signed in successfully.')
-      // Store the token in a cookie
-      Cookies.set('authToken', data.token, { expires: rememberMe ? 7 : undefined })
+      // Keep only a UI routing flag; API authentication uses Better Auth's session cookie.
+      Cookies.set('sessionActive', 'true', { expires: rememberMe ? 7 : undefined })
       // Redirect to the dashboard
       window.location.href = '#dashboard'
     } catch (submitError) {

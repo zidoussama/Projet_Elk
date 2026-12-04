@@ -1,26 +1,32 @@
 require('dotenv').config();
-const jwt = require('jsonwebtoken');
 
-const authenticate = (req, res, next) => {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({
-            message: 'Authentication required'
-        });
-    }
-
-    const token = authHeader.split(' ')[1];
-
+const authenticate = async (req, res, next) => {
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const { auth, fromNodeHeaders } = req.app.locals;
+        if (!auth || !fromNodeHeaders) {
+            console.error("Authentication services are not initialized");
+            return res.status(500).json({
+                message: 'Authentication service unavailable'
+            });
+        }
 
-        req.user = decoded;
+        const session = await auth.api.getSession({
+            headers: fromNodeHeaders(req.headers)
+        });
+        if (!session) {
+            return res.status(401).json({
+                message: 'Authentication required'
+            });
+        }
 
-        next();
-    } catch  {
-        return res.status(401).json({
-            message: 'Invalid or expired token'
+        req.user = session.user;
+        req.authSession = session.session;
+
+        return next();
+    } catch (error) {
+        console.error("Error validating authentication session:", error.message);
+        return res.status(500).json({
+            message: 'Unable to validate authentication session'
         });
     }
 };

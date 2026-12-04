@@ -11,8 +11,7 @@ import Cookies from 'js-cookie';
 import LoginPage from './pages/auth/LoginPage'
 
 function getCurrentRoute(): string {
-   const isAuthenticated = Cookies.get('authToken') != null;
-    
+  const isAuthenticated = Cookies.get('sessionActive') === 'true'
   
   const knownPaths = ['/', '/index.html']
   if (!knownPaths.includes(window.location.pathname)) return 'not-found'

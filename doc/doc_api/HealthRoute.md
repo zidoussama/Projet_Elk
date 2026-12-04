@@ -3,8 +3,8 @@
 ## Purpose
 
 Reports whether MongoDB, Redis, and Elasticsearch are reachable. The route is
-implemented in `src/server.js` and is available after the application connects to
-MongoDB and initializes Better Auth.
+implemented in `src/routes/health.js`, mounted by `src/server.js`, and is
+available after the application connects to MongoDB and initializes Better Auth.
 
 ## Request
 
@@ -13,7 +13,8 @@ GET http://localhost:3000/health
 Accept: application/json
 ```
 
-No request body or authentication header is required by the current implementation.
+No request body is required. A valid Better Auth session cookie is required by
+the current route middleware; see [Authentication](Authentication.md).
 
 ## Successful response
 
@@ -56,6 +57,8 @@ health endpoints for diagnostics.
 
 ## Operational use
 
-Use this endpoint for a load-balancer health probe or a local readiness check. A
-`200` response means all three dependencies passed their checks at that moment; it
-does not validate application data or Elasticsearch index contents.
+Use this endpoint for a local readiness check when a valid session cookie is
+available. Because it requires authentication, a load balancer or container
+healthcheck without a Better Auth session cannot use it as an unauthenticated
+probe. A `200` response means all three dependencies passed their checks at that
+moment; it does not validate application data or Elasticsearch index contents.

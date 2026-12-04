@@ -3,7 +3,7 @@
 ## Status
 
 The backend now enables Better Auth's built-in `twoFactor` plugin in
-[Auth/auth.js](../app/monitoring-backend/Auth/auth.js).
+[src/Auth/auth.js](../../app/monitoring-backend/src/Auth/auth.js).
 
 The implementation supports:
 

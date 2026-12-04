@@ -2,8 +2,15 @@
 
 **Project:** `Projet_Elk`  
 **Document scope:** `app/`, `docker/`, and the existing ELK pipeline  
-**Document status:** Current-state technical documentation  
+**Document status:** Historical snapshot; several implementation statements below are stale
 **Last reviewed:** 13 November 2026
+
+> **Current documentation:** This file predates the frontend, current
+> Better Auth session middleware, log-search screen, and Kibana iframe
+> integration. Do not use it as the source of truth for current application
+> behavior. Start with the [documentation index](../README.md) and
+> [Current Implementation](CurrentImplementation.md). The ELK pipeline
+> implementation remains documented separately in [PiplineDoc.md](PiplineDoc.md).
 
 ---
 
@@ -436,17 +443,17 @@ configuration for completed behavior:
 
 ## 12. Source references
 
-- [Backend package manifest](../app/monitoring-backend/package.json)
-- [Backend environment template](../app/monitoring-backend/.env.example)
-- [Backend ESLint configuration](../app/monitoring-backend/eslint.config.mjs)
-- [Backend test configuration](../app/monitoring-backend/vitest.config.js)
-- [Backend utility test](../app/monitoring-backend/src/utils/math.test.js)
-- [ELK composition](../docker/elk/docker-compose.yml)
-- [Elasticsearch index template](../docker/elk/elasticsearch/index-template.json)
-- [Logstash pipeline registry](../docker/elk/logstash/config/pipelines.yml)
-- [CSV pipeline](../docker/elk/logstash/pipeline/csv.conf)
-- [JSON Lines pipeline](../docker/elk/logstash/pipeline/json.conf)
-- [Mock-log generator](../docker/elk/scripts/generate_mock_logs.py)
+- [Backend package manifest](../../app/monitoring-backend/package.json)
+- [Backend environment template](../../app/monitoring-backend/.env.example)
+- [Backend ESLint configuration](../../app/monitoring-backend/eslint.config.mjs)
+- [Backend test configuration](../../app/monitoring-backend/vitest.config.js)
+- [Backend utility test](../../app/monitoring-backend/src/utils/math.test.js)
+- [ELK composition](../../docker/elk/docker-compose.yml)
+- [Elasticsearch index template](../../docker/elk/elasticsearch/index-template.json)
+- [Logstash pipeline registry](../../docker/elk/logstash/config/pipelines.yml)
+- [CSV pipeline](../../docker/elk/logstash/pipeline/csv.conf)
+- [JSON Lines pipeline](../../docker/elk/logstash/pipeline/json.conf)
+- [Mock-log generator](../../docker/elk/scripts/generate_mock_logs.py)
 - [Pipeline realization report](./PiplineDoc.md)
 - [Route documentation index](./RouteDocumentation.md)
 - [Health route](./HealthRoute.md)

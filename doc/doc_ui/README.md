@@ -1,32 +1,41 @@
 # Documentation de l’interface LogSight
 
-Cette documentation décrit le frontend présent dans `app/Monitoring-frontend`.
-Elle distingue les écrans effectivement montés dans l’application des composants
-qui existent dans le code mais ne sont pas encore reliés à la navigation.
+Cette documentation décrit le frontend présent dans
+`app/Monitoring-frontend`. L’application utilise des hashes (`#...`) pour
+sélectionner ses écrans dans `App.tsx`; elle n’utilise pas React Router.
 
 ## Parcours de lecture
 
 | Document | Contenu |
 | --- | --- |
-| [Architecture et démarrage](Architecture.md) | Point d’entrée React, arbre de composants, dépendances et commandes de développement |
-| [Dashboard](Dashboard.md) | Sections de l’écran, données affichées, états et actions disponibles |
-| [Authentification](Authentification.md) | Écran de connexion et parcours de réinitialisation du mot de passe |
-| [API et données](API-et-donnees.md) | Configuration HTTP, endpoints consommés, transformations et types |
-| [Styles et livraison](Styles-et-livraison.md) | CSS, responsive, accessibilité, configuration Vite et déploiement Nginx/Docker |
+| [Architecture et démarrage](Architecture.md) | Montage React, routes par hash, structure et commandes |
+| [Dashboard](Dashboard.md) | Statistiques, graphiques et actions de l’écran principal |
+| [Authentification](Authentification.md) | Connexion, état UI et réinitialisation du mot de passe |
+| [API et données](API-et-donnees.md) | Client HTTP, appels utilisés, réponses et session |
+| [Recherche et historique](Recherche-et-historique.md) | Recherche Elasticsearch et historique récent local au navigateur |
+| [Dashboard Kibana](KibanaDashboard.md) | Page iframe, adresse locale et export/import du dashboard |
+| [Styles et livraison](Styles-et-livraison.md) | CSS, responsive, Vite et déploiement |
 
-## Périmètre observé
+## Routes actuellement rendues
 
-- L’application rend actuellement le dashboard depuis `App.tsx`. Les composants
-  `LoginPage` et `ForgetPassword` existent dans les sources, mais ne sont pas
-  montés par l’application actuelle.
-- Le dashboard affiche des liens d’interface vers l’import, les fichiers, la
-  recherche, l’historique, Kibana et d’autres pages. Les liens sont des ancres
-  HTML; leurs destinations ne sont pas implémentées dans le frontend observé.
-- Cette documentation décrit le comportement du code, sans présumer de fonctions
-  qui pourraient exister dans un service backend séparé.
+| Hash | Écran |
+| --- | --- |
+| vide, `#` ou `#dashboard` | Dashboard |
+| `#login` | Connexion si le marqueur UI de session est absent |
+| `#upload` | Import de fichier |
+| `#files` | Liste des fichiers |
+| `#search` | Recherche des logs |
+| `#kibana` | Dashboard Kibana intégré |
+
+Les routes applicatives ne sont affichées que si le navigateur a le cookie
+`sessionActive=true`. Ce cookie est un marqueur de navigation côté client; il ne
+remplace pas la session Better Auth vérifiée par le backend pour les API.
+L’AppBar affiche aussi `#history` et `#metrics`, mais ces destinations ne sont
+pas implémentées et aboutissent à la page 404.
 
 ## Sources principales
 
 - [Application React](../../app/Monitoring-frontend/src/App.tsx)
 - [Initialisation React](../../app/Monitoring-frontend/src/main.tsx)
 - [Sources du frontend](../../app/Monitoring-frontend/src)
+- [Documentation générale du projet](../README.md)

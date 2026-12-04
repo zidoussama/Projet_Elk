@@ -3,41 +3,58 @@
 ## Rôle
 
 Le frontend `app/Monitoring-frontend` est une application monopage React écrite
-en TypeScript. Elle est construite avec Vite. Dans l’état actuel du code, le
-composant racine affiche directement le dashboard.
+en TypeScript. Elle est construite avec Vite. `App.tsx` sélectionne les écrans
+en fonction du hash courant et du marqueur de session UI.
 
 ## Initialisation de l’application
 
 1. `index.html` fournit l’élément `#root` et charge `/src/main.tsx`.
 2. `main.tsx` crée un `QueryClient`, monte React en mode `StrictMode` et enveloppe
    l’application dans `QueryClientProvider`.
-3. `App.tsx` importe les styles globaux de `App.css` et rend `Dashboard`.
-4. `Dashboard` assemble l’en-tête, le contenu de supervision et le pied de page.
+3. `App.tsx` importe les styles globaux de `App.css`, écoute `hashchange` et
+   sélectionne l’écran à rendre.
+4. Les pages assemblent l’en-tête, leur contenu et le pied de page.
 
-Il n’y a pas de routeur configuré dans ce parcours d’exécution. Bien que
-`react-router-dom` soit une dépendance du projet, aucune route React Router
-n’est utilisée dans les composants décrits ici.
+La navigation est basée sur les hashes; aucun routeur React Router n’est utilisé
+par ces écrans.
+
+## Routes
+
+| Hash | Écran |
+| --- | --- |
+| vide, `#` ou `#dashboard` | Dashboard |
+| `#login` | Connexion si le marqueur UI `sessionActive=true` est absent |
+| `#upload` | Import de fichier |
+| `#files` | Liste de fichiers |
+| `#search` | Recherche et recherches récentes |
+| `#kibana` | Dashboard Kibana intégré |
+
+Les routes applicatives sont soumises au marqueur client `sessionActive`. Le
+backend vérifie séparément le cookie Better Auth sur les API protégées. Les
+liens `#history` et `#metrics` sont visibles dans l’AppBar, mais ne sont pas
+pris en charge par le routeur et aboutissent à la page 404.
 
 ## Structure des sources
 
 | Chemin | Responsabilité |
 | --- | --- |
 | `src/main.tsx` | Montage React et fournisseur TanStack Query |
-| `src/App.tsx` | Composant racine; sélectionne actuellement le dashboard |
+| `src/App.tsx` | Composant racine; sélection des écrans par hash |
 | `src/api/axios.ts` | Instance Axios commune et options HTTP |
-| `src/api/api.ts` | Fonctions de lecture des statistiques et des derniers logs |
-| `src/pages/dashboard/dashboard.tsx` | Assemblage et rendu des panneaux du dashboard |
-| `src/pages/dashboard/hooks/useDashboardData.ts` | Requêtes de données, actualisation automatique et manuelle |
-| `src/pages/dashboard/components/appbar.tsx` | Marque, navigation et résumé du compte |
-| `src/pages/dashboard/components/footer.tsx` | Marque, liens de pied de page et copyright |
-| `src/pages/auth/LoginPage.tsx` | Formulaire de connexion, actuellement non monté |
+| `src/api/api.ts` | Fonctions de lecture des statistiques, logs et recherche |
+| `src/pages/dashboard/dashboard.tsx` | Écran principal de supervision |
+| `src/pages/SearchLogs/SearchLog.tsx` | Filtres, résultats et historique récent local |
+| `src/pages/Kibana/KibanaDashboard.tsx` | Intégration de Kibana par iframe |
+| `src/pages/fileupload/fileuploadpage.tsx` | Écran de téléversement |
+| `src/pages/files/filespage.tsx` | Liste et actions sur les fichiers |
+| `src/pages/components/appbar.tsx` | Marque et navigation |
+| `src/pages/components/footer.tsx` | Pied de page |
+| `src/pages/auth/LoginPage.tsx` | Formulaire de connexion |
 | `src/pages/auth/ForgetPassword.tsx` | Dialogue de réinitialisation, appelé par LoginPage |
 | `src/types/dashboard.ts` | Types des réponses API et des propriétés du dashboard |
-| `src/index.css`, `src/App.css`, `src/pages/dashboard/*.css` | Styles globaux, connexion et dashboard |
+| `src/index.css`, `src/App.css`, styles des pages | Styles globaux et styles d’écran |
 
-Les fichiers `src/assets/hero.png`, `react.svg` et `vite.svg` sont présents dans
-les sources; le rendu documenté ne les importe pas. Les icônes visibles viennent
-principalement de `lucide-react`.
+Les icônes visibles viennent principalement de `lucide-react`.
 
 ## Données du dashboard
 

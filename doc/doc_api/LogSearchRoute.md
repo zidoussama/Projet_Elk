@@ -5,6 +5,9 @@
 Searches indexed log events in Elasticsearch with optional text, level, service,
 time-range, sort, and page filters.
 
+This route requires a valid Better Auth session cookie. See
+[Authentication](Authentication.md).
+
 ## Request
 
 ```http
@@ -16,7 +19,7 @@ Accept: application/json
 
 | Parameter | Type | Description |
 |---|---|---|
-| `text` | string | Fuzzy multi-field search over `message`, `event_type`, `service`, `level`, and `event_id` |
+| `text` | string | Multi-field fuzzy search, or query-syntax search when operators, quotes, parentheses, or `field:value` are used |
 | `q` | string | Alias for `text` |
 | `level` | string | Exact log level; normalized to uppercase |
 | `service` | string | Exact service filter |
@@ -27,8 +30,12 @@ Accept: application/json
 | `page` | positive integer | One-based page number; defaults to `1` |
 | `sort` | `asc` or `desc` | Sort by `@timestamp`; defaults to `desc` |
 
-Each page contains at most 50 results. Invalid or missing `page` values fall back
-to page 1; any sort value other than `asc` is treated as `desc`.
+Text searches cover `message`, `event_type`, `service`, `level`, `event_id`,
+`environment`, `status`, `status_code`, `order_id` and `user_id`. Plain text uses
+Elasticsearch `multi_match` with automatic fuzziness. Query syntax uses
+`simple_query_string` with `AND`, `OR`, `NOT`, quoted phrases and precedence.
+Each page contains at most 50 results. Invalid or missing `page` values fall
+back to page 1; any sort value other than `asc` is treated as `desc`.
 
 ## Response
 
@@ -39,6 +46,7 @@ The route returns `200 OK`:
   "page": 1,
   "size": 50,
   "total": 1,
+  "services": ["checkout", "orders"],
   "results": [
     {
       "id": "abc123",
@@ -54,7 +62,9 @@ The route returns `200 OK`:
 ```
 
 `results` combines the Elasticsearch hit metadata (`id`, `index`, `score`) with
-the indexed document fields.
+the indexed document fields. `services` contains the distinct service values
+available for the search index pattern and is used by the frontend Service
+filter.
 
 ## Errors
 
@@ -65,3 +75,5 @@ Elasticsearch or query failures return `500 Internal Server Error`:
 ```
 
 The search index pattern is `logs-ecom-*`.
+
+Requests without a valid Better Auth session receive `401 Unauthorized`.

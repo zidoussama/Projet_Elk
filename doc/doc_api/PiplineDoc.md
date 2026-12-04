@@ -10,11 +10,11 @@
 
 ## 1. Synthèse
 
-Le projet met en œuvre un pipeline ELK capable d’ingérer des journaux e-commerce aux formats **CSV** et **JSON Lines**, de les normaliser, puis de les indexer dans Elasticsearch afin de les rendre consultables dans Kibana.
+Le projet met en œuvre des pipelines ELK capables d’ingérer des journaux aux formats **CSV**, **JSON Lines** et **texte brut (`.txt`)**, de les normaliser, puis de les indexer dans Elasticsearch afin de les rendre consultables dans Kibana.
 
 La solution comprend :
 
-- deux pipelines Logstash indépendants, spécialisés par format d’entrée ;
+- trois pipelines Logstash indépendants, spécialisés par format d’entrée ;
 - un modèle d’index Elasticsearch commun aux deux formats ;
 - la conversion des types et la normalisation des niveaux de journalisation ;
 - la conservation des informations de traçabilité ;
@@ -22,7 +22,7 @@ La solution comprend :
 - une route dédiée aux événements rejetés dans `logs-dead-letter` ;
 - un environnement reproductible fourni par Docker Compose.
 
-Le pipeline CSV a été exécuté avec succès sur **250 événements valides**. La configuration JSON, le modèle Elasticsearch et les mécanismes de gestion des erreurs sont présents dans le dépôt et ont fait l’objet de vérifications de configuration.
+Le pipeline CSV a été exécuté avec succès sur **250 événements valides**. Les pipelines JSON Lines et texte brut, le modèle Elasticsearch et les mécanismes de gestion des erreurs sont également présents dans le dépôt.
 
 > **Important :** la sécurité Elasticsearch est désactivée dans la configuration actuelle. Cette configuration est réservée au développement local et ne doit pas être déployée telle quelle en production.
 
@@ -33,6 +33,7 @@ Le pipeline CSV a été exécuté avec succès sur **250 événements valides**.
 | PEB-14 | Modèle d’index et mapping Elasticsearch | Réalisé |
 | PEB-15 | Pipeline Logstash pour les fichiers CSV | Réalisé et validé |
 | PEB-16 | Pipeline Logstash pour les fichiers JSON Lines | Configuré |
+| — | Pipeline Logstash pour les fichiers texte brut | Configuré |
 | PEB-17 | Gestion des erreurs de parsing via `logs-dead-letter` | Configurée |
 | PEB-18 | Normalisation, enrichissement et traçabilité des événements | Réalisé |
 
@@ -42,17 +43,17 @@ Le pipeline CSV a été exécuté avec succès sur **250 événements valides**.
 generate_mock_logs.py
         |
         v
-  Fichiers CSV / JSONL
+  Fichiers CSV / JSONL / TXT
   montés dans /logs
         |
         +--------------------+
         |                    |
         v                    v
-  Pipeline csv-logs    Pipeline json-logs
-        |                    |
-        +---------+----------+
-                  |
-                  v
+  Pipeline csv-logs    Pipeline json-logs    Pipeline txt-logs
+        |                    |                     |
+        +--------------------+---------------------+
+                             |
+                             v
        Parsing et normalisation
        - conversion des types
        - conversion de la date
@@ -73,8 +74,8 @@ generate_mock_logs.py
 
 ### Principes de conception
 
-1. **Séparation des flux :** les fichiers CSV et JSON Lines sont traités par deux pipelines Logstash déclarés dans `pipelines.yml`.
-2. **Schéma commun :** les deux formats produisent la même structure de document Elasticsearch.
+1. **Séparation des flux :** les fichiers CSV, JSON Lines et texte sont traités par trois pipelines Logstash déclarés dans `pipelines.yml`.
+2. **Schéma commun :** les pipelines structurés produisent des documents compatibles avec le mapping Elasticsearch commun; le pipeline texte crée un événement par ligne.
 3. **Traçabilité :** chaque événement conserve `source_file` et `source_format`.
 4. **Rejouabilité :** l’identifiant Elasticsearch suit le format `<source_format>-<event_id>`. Les événements identiques issus du CSV et du JSON restent donc distinguables.
 5. **Paramétrage :** `ES_HOST` et `LOG_DIR` sont fournis par variables d’environnement et disposent de valeurs par défaut.
@@ -92,14 +93,17 @@ docker/elk/
 │   │   └── pipelines.yml
 │   └── pipeline/
 │       ├── csv.conf
-│       └── json.conf
+│       ├── json.conf
+│       └── txt.conf
 ├── scripts/
 │   └── generate_mock_logs.py
 └── logs/
     └── fichiers générés localement
 ```
 
-L’ancienne configuration générique `logstash/pipeline/logstash.config`, qui redirigeait tous les événements vers `logstash-*`, a été supprimée afin d’éviter son chargement simultané avec les pipelines spécialisés.
+Le registre `logstash/config/pipelines.yml` charge explicitement `csv.conf`,
+`json.conf` et `txt.conf`. Le fichier historique `logstash.conf` n'est pas
+référencé dans ce registre et n'est donc pas l'un des pipelines actifs déclarés.
 
 ## 5. Infrastructure Docker Compose
 
@@ -142,6 +146,12 @@ Le template `logs-ecom-template` s’applique aux index `logs-ecom-*`, avec une 
 | `tags` | `keyword` | Recherche et agrégation par étiquette |
 | `message` | `text` + `raw` | Recherche textuelle et valeur exacte |
 | `source_file`, `source_format`, `upload_id` | `keyword` | Traçabilité de l’ingestion |
+| `request_id`, `trace_id`, `span_id` | `keyword` | Corrélation des requêtes et traces |
+| `http_method`, `http_route`, `service_version`, `host_name`, `deployment_region` | `keyword` | Contexte opérationnel |
+| `status_code` | `short` | Code de réponse HTTP |
+| `latency_ms` | `long` | Latence en millisecondes |
+| `error_type`, `error_code` | `keyword` | Classification des erreurs |
+| `error_message` | `text` | Message d’erreur recherchable |
 
 Le cycle de vie des index (ILM), le nombre de réplicas adapté à la production et la politique de rétention sont volontairement reportés à la phase de déploiement.
 
@@ -159,7 +169,7 @@ Commande utilisée depuis `docker/elk` :
 python scripts\generate_mock_logs.py --count 250 --out-dir logs --seed 42
 ```
 
-Les données couvrent notamment les champs suivants : date, identifiant d’événement, niveau, service, environnement, type d’événement, utilisateurs, sessions, commandes, produits, quantité, montant, devise, statut, adresse IP, pays, coordonnées géographiques, tags et message.
+Les données couvrent notamment les champs suivants : date, identifiant d’événement, niveau, service, environnement, type d’événement, utilisateurs, sessions, commandes, produits, quantité, montant, devise, statut, adresse IP, pays, coordonnées géographiques, tags, message, identifiants de corrélation, méthode et route HTTP, code de statut, latence, version et hôte du service, région de déploiement et détails d’erreur.
 
 ## 8. Traitement Logstash
 
@@ -182,7 +192,15 @@ Le pipeline `csv.conf` :
 
 Le pipeline `json.conf` applique la même logique métier aux fichiers `*.jsonl`. L’entrée utilise le codec `json`, adapté au mode de lecture fichier utilisé par Logstash. Les différences avec le CSV se limitent à l’absence du filtre CSV et au décodage de l’objet JSON.
 
-### 8.3 Normalisation des niveaux
+### 8.3 Pipeline texte brut
+
+Le pipeline `txt.conf` lit les fichiers `*.txt` en mode `read`. Chaque ligne est
+conservée comme `message`, reçoit le niveau `INFO` et des champs de traçabilité
+`source_file` et `source_format`. Un identifiant SHA-256 est généré à partir de
+l’horodatage et du message si aucun `event_id` n’est déjà présent. Les documents
+sont indexés dans `logs-ecom-YYYY.MM.dd`.
+
+### 8.4 Normalisation des niveaux
 
 Les niveaux sont convertis en majuscules et harmonisés selon la règle suivante :
 
@@ -195,7 +213,7 @@ Les niveaux sont convertis en majuscules et harmonisés selon la règle suivante
 
 Les valeurs finales autorisées sont `DEBUG`, `INFO`, `WARNING`, `ERROR` et `CRITICAL`.
 
-### 8.4 Gestion des erreurs
+### 8.5 Gestion des erreurs
 
 Les événements portant un tag de parsing (`_csvparsefailure`, `_jsonparsefailure` ou `_dateparsefailure`) sont orientés vers l’index `logs-dead-letter`. Cette séparation permet d’isoler les données invalides sans interrompre l’ingestion des événements valides.
 
@@ -330,6 +348,6 @@ Avant un déploiement hors environnement local, il est recommandé de :
 
 ## 13. Conclusion
 
-La solution fournit une base ELK cohérente, reproductible et adaptée à l’ingestion locale de journaux e-commerce. Le flux CSV est opérationnel et validé sur 250 événements. Le flux JSON Lines repose sur le même modèle de données et dispose d’une configuration dédiée. La normalisation, la traçabilité, l’identification stable et l’isolement des erreurs sont intégrés au pipeline.
+La solution fournit une base ELK cohérente et reproductible pour l’ingestion locale de journaux. Le flux CSV a été validé sur 250 événements; les configurations JSON Lines et texte brut sont également présentes dans le registre des pipelines. La normalisation, la traçabilité, l’identification stable et l’isolement des erreurs sont intégrés aux flux structurés CSV et JSON Lines.
 
 Les travaux restants concernent principalement le durcissement de la sécurité, la définition des politiques d’exploitation et l’automatisation des tests de validation pour préparer un usage partagé ou de production.

@@ -17,17 +17,21 @@ Log file routes are mounted under:
 /api/logs
 ```
 
+All file endpoints documented here require a valid Better Auth session cookie.
+The separate SSE route `GET /api/logs/stream` is the current exception; see
+[LogFileStreamRoute.md](LogFileStreamRoute.md).
+
 Implementation:
 
-- [fileRoutes.js](../app/monitoring-backend/src/routes/fileRoutes.js) - Express
+- [fileRoutes.js](../../app/monitoring-backend/src/routes/fileRoutes.js) - Express
   routes and Multer configuration.
-- [validateLogFile.js](../app/monitoring-backend/src/middleware/validateLogFile.js)
+- [validateLogFile.js](../../app/monitoring-backend/src/middleware/validateLogFile.js)
   - request validation middleware.
-- [FileController.js](../app/monitoring-backend/controllers/FileController.js) -
+- [FileController.js](../../app/monitoring-backend/src/controllers/FileController.js) -
   database and download operations.
-- [FilesModels.js](../app/monitoring-backend/Models/FilesModels.js) - MongoDB
+- [FilesModels.js](../../app/monitoring-backend/src/Models/FilesModels.js) - MongoDB
   file model.
-- [fileIngestion.js](../app/monitoring-backend/src/services/fileIngestion.js) -
+- [fileIngestion.js](../../app/monitoring-backend/src/services/fileIngestion.js) -
   Elasticsearch ingestion and status transition service.
 
 ## File status lifecycle
