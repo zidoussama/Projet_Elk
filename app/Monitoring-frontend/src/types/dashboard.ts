@@ -1,4 +1,4 @@
-export type DashboardNavItem = 'Dashboard' | 'Upload' | 'Files' | 'Search' | 'History' | 'Kibana'
+export type DashboardNavItem = 'Dashboard' | 'Upload' | 'Files' | 'Search' | 'History' | 'Kibana' | 'metrics'
 
 export interface DashboardAppBarProps {
   activeItem?: DashboardNavItem

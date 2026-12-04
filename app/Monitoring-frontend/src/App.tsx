@@ -5,6 +5,7 @@ import FileUploadPage from './pages/fileupload/fileuploadpage'
 import FilesPage from './pages/files/filespage'
 import SearchLog from './pages/SearchLogs/SearchLog'
 import './App.css'
+import KibanaDashboard from './pages/Kibana/KibanaDashboard'
 
 function getCurrentRoute(): string {
   const knownPaths = ['/', '/index.html']
@@ -12,7 +13,7 @@ function getCurrentRoute(): string {
 
   const hash = window.location.hash
   if (hash === '' || hash === '#' || hash === '#dashboard') return '#dashboard'
-  if (hash === '#upload' || hash === '#files' || hash === '#search') return hash
+  if (hash === '#upload' || hash === '#files' || hash === '#search' || hash === '#kibana') return hash
   return 'not-found'
 }
 
@@ -33,6 +34,7 @@ function App() {
   if (activePage === '#files') return <FilesPage />
   if (activePage === '#search') return <SearchLog />
   if (activePage === '#dashboard') return <Dashboard />
+  if (activePage === '#kibana') return <KibanaDashboard />
   return <NotFoundPage />
 }
 

@@ -18,6 +18,7 @@ const navigation: { label: DashboardNavItem; href: string; icon: typeof LayoutDa
   { label: 'Search', href: '#search', icon: Search },
   { label: 'History', href: '#history', icon: Clock3 },
   { label: 'Kibana', href: '#kibana', icon: ChevronsRight },
+  { label: 'metrics', href: '#metrics', icon: BarChart3 },
 ]
 
 function AppBar({
