@@ -5,10 +5,11 @@ const {
     reconcileUploadedFile,
     reconcileLogstashUploadsIfDue
 } = require("../services/fileIngestion");
+const authenticate = require("../middleware/AuthMiddleware");
 
 const router = express.Router();
 
-router.get("/:id/status", async (req, res) => {
+router.get("/:id/status", authenticate, async (req, res) => {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
             return res.status(400).json({ error: "Invalid file id" });

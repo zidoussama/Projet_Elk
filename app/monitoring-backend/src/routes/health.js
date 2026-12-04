@@ -4,6 +4,7 @@ const router = express.Router();
 const { mongoose } = require('../config/mongodb');
 const { redisClient } = require('../config/redis');
 const elasticClient = require('../config/elasticsearch');
+const authenticate = require('../middleware/AuthMiddleware');
 
 // Vérifier un service avec un timeout
 async function checkService(checkFunction) {
@@ -27,7 +28,7 @@ async function checkService(checkFunction) {
 }
 
 // GET /health
-router.get('/', async (req, res) => {
+router.get('/',authenticate,async (req, res) => {
 
     const [mongodb, redis, elasticsearch] = await Promise.all([
 

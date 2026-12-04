@@ -4,6 +4,7 @@ import { BarChart3, Eye, EyeOff } from 'lucide-react'
 import axios from 'axios'
 import api from '../../api/axios'
 import ForgetPassword from './ForgetPassword'
+import Cookies from 'js-cookie';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -34,6 +35,10 @@ export default function LoginPage() {
       }
 
       setSuccess('Signed in successfully.')
+      // Store the token in a cookie
+      Cookies.set('authToken', data.token, { expires: rememberMe ? 7 : undefined })
+      // Redirect to the dashboard
+      window.location.href = '#dashboard'
     } catch (submitError) {
       if (axios.isAxiosError<{ message?: string; error?: string }>(submitError)) {
         setError(

@@ -6,6 +6,7 @@ const {
     validateLogFile,
     getMaxFileSizeBytes
 } = require("../middleware/validateLogFile");
+const authenticate = require("../middleware/AuthMiddleware");
 
 const router = express.Router();
 const upload = multer({
@@ -13,8 +14,8 @@ const upload = multer({
     limits: { fileSize: getMaxFileSizeBytes() }
 });
 
-router.post("/preview", upload.single("file"), validateLogFile, previewFile);
-router.post("/upload", upload.single("file"), validateLogFile, uploadFile);
+router.post("/preview", authenticate, upload.single("file"), validateLogFile, previewFile);
+router.post("/upload", authenticate, upload.single("file"), validateLogFile, uploadFile);
 
 router.use((error, req, res, _next) => {
     if (error instanceof multer.MulterError &&

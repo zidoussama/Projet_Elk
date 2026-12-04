@@ -4,11 +4,12 @@ const {
     getAllFiles,
     deleteFile
 } = require("../controllers/FileController");
+const authenticate = require("../middleware/AuthMiddleware");
 
 const router = express.Router();
 
-router.get("/", getAllFiles);
-router.get("/:id/download", getFile);
-router.delete("/:id", deleteFile);
+router.get("/", authenticate, getAllFiles);
+router.get("/:id/download", authenticate, getFile);
+router.delete("/:id", authenticate, deleteFile);
 
 module.exports = router;

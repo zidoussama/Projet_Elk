@@ -1,4 +1,3 @@
-import React from 'react'
 import AppBar from '../components/appbar'
 import Footer from '../components/footer'
 

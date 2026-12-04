@@ -7,14 +7,24 @@ import SearchLog from './pages/SearchLogs/SearchLog'
 import './App.css'
 import KibanaDashboard from './pages/Kibana/KibanaDashboard'
 
+import Cookies from 'js-cookie';
+import LoginPage from './pages/auth/LoginPage'
+
 function getCurrentRoute(): string {
+   const isAuthenticated = Cookies.get('authToken') != null;
+    
+  
   const knownPaths = ['/', '/index.html']
   if (!knownPaths.includes(window.location.pathname)) return 'not-found'
 
   const hash = window.location.hash
+  if (!isAuthenticated) {
+    return '#login';
+  }
   if (hash === '' || hash === '#' || hash === '#dashboard') return '#dashboard'
   if (hash === '#upload' || hash === '#files' || hash === '#search' || hash === '#kibana') return hash
   return 'not-found'
+  
 }
 
 function App() {
@@ -29,7 +39,7 @@ function App() {
       window.removeEventListener('popstate', handleLocationChange)
     }
   }, [])
-
+  if (activePage === '#login') return <LoginPage />
   if (activePage === '#upload') return <FileUploadPage />
   if (activePage === '#files') return <FilesPage />
   if (activePage === '#search') return <SearchLog />
