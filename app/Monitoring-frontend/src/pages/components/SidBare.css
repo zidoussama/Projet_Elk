@@ -1,0 +1,120 @@
+.settings-sidebar {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 22.375rem;
+  border: 1px solid #dde5ee;
+  border-radius: 0.8125rem;
+  overflow: hidden;
+  background: #fff;
+  color: #304860;
+}
+
+.settings-sidebar-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1.4375rem;
+  border-bottom: 1px solid #e5eaf0;
+  background: #f7f9fb;
+}
+
+.settings-sidebar-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: #d9e6f5;
+  color: #52677b;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.settings-sidebar-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.settings-sidebar-name,
+.settings-sidebar-role {
+  margin: 0;
+}
+
+.settings-sidebar-name {
+  color: #23354c;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.settings-sidebar-role,
+.settings-sidebar-description {
+  color: #5e7083;
+  line-height: 1.4;
+}
+
+.settings-sidebar-role {
+  font-size: 0.75rem;
+}
+
+.settings-sidebar-list {
+  margin: 0;
+  padding: 0.5625rem;
+  list-style: none;
+}
+
+.settings-sidebar-button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 4.8125rem;
+  padding: 0.875rem;
+  border: 0;
+  border-radius: 0.625rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.settings-sidebar-label {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.settings-sidebar-description {
+  font-size: 0.6875rem;
+}
+
+.settings-sidebar-icon {
+  color: #6d8094;
+}
+
+.settings-sidebar-button:hover {
+  background: #f3f6f9;
+}
+
+.settings-sidebar-button[aria-current='true'] {
+  background: #eaf5f5;
+  color: #0b6570;
+}
+
+.settings-sidebar-button[aria-current='true'] .settings-sidebar-icon {
+  color: #00858c;
+}
+
+.settings-sidebar-button[aria-current='true'] .settings-sidebar-label {
+  font-weight: 700;
+}
+
+.settings-sidebar-button:focus-visible {
+  outline: 2px solid #0b6570;
+  outline-offset: -2px;
+}
