@@ -1,0 +1,160 @@
+.password-security-content {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.password-security-body {
+  padding: 23px var(--settings-panel-padding);
+}
+
+.password-security-fields {
+  display: grid;
+  width: min(100%, 560px);
+  gap: 17px;
+}
+
+.password-security-fields label {
+  display: grid;
+  gap: 7px;
+  color: #304860;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.password-security-fields input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #d8e2ed;
+  border-radius: 7px;
+  background: #fff;
+  color: #304860;
+  font: inherit;
+  font-weight: 400;
+}
+
+.password-security-fields input:focus-visible {
+  outline: 2px solid #0b6570;
+  outline-offset: 2px;
+}
+
+.password-security-requirements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: -2px 0 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f3f6f8;
+  color: #718196;
+  list-style: none;
+}
+
+.password-security-requirements li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+}
+
+.password-security-requirements svg {
+  color: #b0bbc7;
+}
+
+.password-security-requirements .is-valid,
+.password-security-requirements .is-valid svg {
+  color: #23996a;
+}
+
+.two-factor-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 96px;
+  padding: 16px 18px;
+  border: 1px solid #dde5ee;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(34, 52, 74, 0.035);
+}
+
+.two-factor-icon {
+  display: grid;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 8px;
+  background: #e8f6f5;
+  color: #008d8b;
+}
+
+.two-factor-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.two-factor-copy h2 {
+  margin: 0;
+  color: #23354c;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.two-factor-copy p {
+  margin: 5px 0 7px;
+  color: #5e7083;
+  font-size: 10px;
+}
+
+.two-factor-status {
+  display: inline-flex;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #fff3d4;
+  color: #9a6b00;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+}
+
+.two-factor-status.is-enabled {
+  background: #e2f2e9;
+  color: #226240;
+}
+
+.two-factor-action {
+  min-height: 32px;
+  flex: none;
+  padding-inline: 14px;
+  border-radius: 6px;
+  font-size: 10px;
+}
+
+.two-factor-action:disabled {
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.two-factor-action.is-danger {
+  border-color: #b42332;
+  background: #b42332;
+  color: #fff;
+  box-shadow: 0 2px 4px rgba(180, 35, 50, 0.18);
+}
+
+.two-factor-action.is-danger:hover:not(:disabled) {
+  background: #971b28;
+}
+
+@media (max-width: 540px) {
+  .two-factor-card {
+    flex-wrap: wrap;
+  }
+
+  .two-factor-action {
+    width: 100%;
+  }
+}

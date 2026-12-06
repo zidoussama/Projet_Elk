@@ -2,15 +2,15 @@ import { useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Cookies from 'js-cookie'
-import { currentAccountQuery, formatAccountRole, updateAccountProfile } from '../../api/account'
-import type { Account, AccountProfile } from '../../api/account'
-import AppBar from '../components/appbar'
-import Footer from '../components/footer'
-import SettingsSidebar from '../components/SidBare'
-import type { SettingsSection } from '../components/SidBare'
+import { currentAccountQuery, formatAccountRole, updateAccountProfile } from '../../../api/account'
+import type { Account, AccountProfile } from '../../../api/account'
+import AppBar from '../../components/appbar'
+import Footer from '../../components/footer'
+import SettingsSidebar from '../../components/SidBare'
+import type { SettingsSection } from '../../components/SidBare'
 import './PIpage.css'
 
-const unavailableSections: SettingsSection[] = ['password-security', 'notifications', 'active-sessions']
+const unavailableSections: SettingsSection[] = ['notifications', 'active-sessions']
 const maxPhotoSize = 2 * 1024 * 1024
 
 function fullName(firstName: string, lastName: string) {
@@ -227,7 +227,11 @@ export default function AccountSettingsPage() {
             userName={userName}
             userRole={userRole}
             userImage={account?.image}
+            activeSection="personal-information"
             disabledSections={unavailableSections}
+            onSectionChange={(section) => {
+              if (section === 'password-security') window.location.hash = '#password-security'
+            }}
           />
 
           <section className="account-settings-panel" aria-labelledby="personal-information-heading">

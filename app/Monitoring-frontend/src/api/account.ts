@@ -13,6 +13,7 @@ export type Account = Partial<{ [Field in keyof AccountProfile]: string | null }
   emailVerified: boolean
   image?: string | null
   role?: string | null
+  twoFactorEnabled?: boolean
 }
 
 export function formatAccountRole(role?: string | null) {
@@ -37,4 +38,31 @@ export const currentAccountQuery = queryOptions({
 
 export async function updateAccountProfile(profile: AccountProfile & { name: string; image?: string }) {
   await api.post('/auth/update-user', profile)
+}
+
+export async function changeAccountPassword(currentPassword: string, newPassword: string) {
+  await api.post('/auth/change-password', { currentPassword, newPassword })
+}
+
+export type TwoFactorSetup = {
+  method: 'totp'
+  totpURI: string
+  backupCodes: string[]
+}
+
+export async function beginTwoFactorSetup(password: string): Promise<TwoFactorSetup> {
+  const { data } = await api.post<TwoFactorSetup>('/auth/two-factor/enable', {
+    password,
+    method: 'totp',
+    issuer: 'LogSight',
+  })
+  return data
+}
+
+export async function verifyTwoFactorCode(code: string) {
+  await api.post('/auth/two-factor/verify-totp', { code })
+}
+
+export async function disableTwoFactor(password: string) {
+  await api.post('/auth/two-factor/disable', { password })
 }
