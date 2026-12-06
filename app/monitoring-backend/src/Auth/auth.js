@@ -3,6 +3,7 @@ const { betterAuth } = require("better-auth");
 const { mongodbAdapter } = require("@better-auth/mongo-adapter");
 const { admin, openAPI, twoFactor } = require("better-auth/plugins");
 const nodemailer = require("nodemailer");
+const { z } = require("zod");
 
 async function sendResetPasswordEmail({ user, url }) {
     const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD, SMTP_FROM } = process.env;
@@ -58,6 +59,14 @@ async function ensureUserRoles(mongoDatabase) {
     }
 }
 
+function profileText(maxLength) {
+    return {
+        type: "string",
+        required: false,
+        validator: { input: z.string().trim().max(maxLength) }
+    };
+}
+
 function createAuth(mongoDatabase) {
 
     if (!mongoDatabase) {
@@ -96,6 +105,15 @@ function createAuth(mongoDatabase) {
         // ==========================
 
         database: mongodbAdapter(mongoDatabase),
+
+        user: {
+            additionalFields: {
+                firstName: profileText(80),
+                lastName: profileText(80),
+                jobTitle: profileText(100),
+                team: profileText(80)
+            }
+        },
 
         // ==========================
         // Email / Password

@@ -9,6 +9,7 @@ import KibanaDashboard from './pages/Kibana/KibanaDashboard'
 
 import Cookies from 'js-cookie';
 import LoginPage from './pages/auth/LoginPage'
+import AccountSettingsPage from './pages/Settings/PIpage'
 
 function getCurrentRoute(): string {
   const isAuthenticated = Cookies.get('sessionActive') === 'true'
@@ -21,6 +22,7 @@ function getCurrentRoute(): string {
     return '#login';
   }
   if (hash === '' || hash === '#' || hash === '#dashboard') return '#dashboard'
+  if (hash === '#settings') return hash
   if (hash === '#upload' || hash === '#files' || hash === '#search' || hash === '#kibana') return hash
   return 'not-found'
   
@@ -44,6 +46,7 @@ function App() {
   if (activePage === '#search') return <SearchLog />
   if (activePage === '#dashboard') return <Dashboard />
   if (activePage === '#kibana') return <KibanaDashboard />
+  if (activePage === '#settings') return <AccountSettingsPage />
   return <NotFoundPage />
 }
 

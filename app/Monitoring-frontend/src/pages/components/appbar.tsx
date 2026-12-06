@@ -8,6 +8,8 @@ import {
   Search,
   Upload,
 } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { currentAccountQuery } from '../../api/account'
 import type { DashboardAppBarProps, DashboardNavItem } from '../../types/dashboard'
 import './shell.css'
 
@@ -23,9 +25,17 @@ const navigation: { label: DashboardNavItem; href: string; icon: typeof LayoutDa
 
 function AppBar({
   activeItem = 'Dashboard',
-  userName = 'Alex Morgan',
-  userRole = 'DevOps Engineer',
+  userName,
+  userRole,
+  userImage,
 }: DashboardAppBarProps) {
+  const { data: account } = useQuery(currentAccountQuery)
+  const name = userName ?? account?.name
+  const role = userRole ?? account?.jobTitle
+  const image = userImage === undefined ? account?.image : userImage
+  const initials = name?.trim().split(/\s+/).slice(0, 2)
+    .map((word) => Array.from(word)[0]).join('').toUpperCase()
+
   return (
     <header className="dashboard-appbar">
       <a className="dashboard-brand" href="#dashboard" aria-label="LogSight dashboard">
@@ -47,16 +57,21 @@ function AppBar({
         ))}
       </nav>
 
-      <div className="dashboard-account">
+      <a
+        className="dashboard-account"
+        href="#settings"
+        aria-label={name ? `Account settings for ${name}` : 'Account settings'}
+        aria-current={activeItem === 'Settings' ? 'page' : undefined}
+      >
         <div className="dashboard-avatar" aria-hidden="true">
-          {userName.split(' ').map((part) => part[0]).join('').slice(0, 2)}
+          {image ? <img src={image} alt="" /> : initials || 'A'}
         </div>
         <div className="dashboard-account-copy">
-          <span>{userName}</span>
-          <small>{userRole}</small>
+          <span>{name || 'Account'}</span>
+          {role && <small>{role}</small>}
         </div>
-        <ChevronRight className="dashboard-account-chevron" size={14} />
-      </div>
+        <ChevronRight className="dashboard-account-chevron" size={14} aria-hidden="true" />
+      </a>
     </header>
   )
 }

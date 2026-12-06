@@ -34,14 +34,18 @@ export type SettingsSection = (typeof sections)[number]['id']
 type SettingsSidebarProps = {
   userName?: string
   userRole?: string
+  userImage?: string | null
   activeSection?: SettingsSection
+  disabledSections?: readonly SettingsSection[]
   onSectionChange?: (section: SettingsSection) => void
 }
 
 export default function SettingsSidebar({
   userName = 'Alex Morgan',
   userRole = 'DevOps Engineer',
+  userImage,
   activeSection,
+  disabledSections,
   onSectionChange,
 }: SettingsSidebarProps) {
   const [selectedSection, setSelectedSection] = useState<SettingsSection>('personal-information')
@@ -60,10 +64,12 @@ export default function SettingsSidebar({
   return (
     <aside className="settings-sidebar">
       <div className="settings-sidebar-profile">
-        <span className="settings-sidebar-avatar" aria-hidden="true">{initials}</span>
+        <span className="settings-sidebar-avatar" aria-hidden="true">
+          {userImage ? <img src={userImage} alt="" /> : initials}
+        </span>
         <div className="settings-sidebar-copy">
           <p className="settings-sidebar-name">{userName}</p>
-          <p className="settings-sidebar-role">{userRole}</p>
+          {userRole && <p className="settings-sidebar-role">{userRole}</p>}
         </div>
       </div>
 
@@ -78,6 +84,7 @@ export default function SettingsSidebar({
                 <button
                   type="button"
                   className="settings-sidebar-button"
+                  disabled={disabledSections?.includes(id)}
                   aria-current={id === currentSection ? 'true' : undefined}
                   aria-labelledby={labelId}
                   aria-describedby={descriptionId}

@@ -1,9 +1,10 @@
-export type DashboardNavItem = 'Dashboard' | 'Upload' | 'Files' | 'Search' | 'History' | 'Kibana' | 'metrics'
+export type DashboardNavItem = 'Dashboard' | 'Upload' | 'Files' | 'Search' | 'History' | 'Kibana' | 'metrics' | 'Settings'
 
 export interface DashboardAppBarProps {
   activeItem?: DashboardNavItem
   userName?: string
   userRole?: string
+  userImage?: string | null
 }
 
 export interface DashboardMetric {
