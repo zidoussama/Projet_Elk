@@ -11,7 +11,7 @@ import TwoFactorDialog from './2fa'
 import '../PersonalInfo/PIpage.css'
 import './PasPage.css'
 
-const disabledSections: SettingsSection[] = ['notifications', 'active-sessions']
+const disabledSections: SettingsSection[] = ['notifications']
 
 type Feedback = { kind: 'success' | 'error'; message: string }
 
@@ -99,6 +99,7 @@ export default function PasswordSecurityPage() {
             disabledSections={disabledSections}
             onSectionChange={(section) => {
               if (section === 'personal-information') window.location.hash = '#settings'
+              if (section === 'active-sessions') window.location.hash = '#sessions'
             }}
           />
 

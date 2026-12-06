@@ -11,6 +11,7 @@ import Cookies from 'js-cookie';
 import LoginPage from './pages/auth/LoginPage'
 import AccountSettingsPage from './pages/Settings/PersonalInfo/PIpage'
 import PasswordSecurityPage from './pages/Settings/Password-security/PasPage'
+import SessionPage from './pages/Settings/sessions/SessionPage'
 
 function getCurrentRoute(): string {
   const isAuthenticated = Cookies.get('sessionActive') === 'true'
@@ -23,7 +24,7 @@ function getCurrentRoute(): string {
     return '#login';
   }
   if (hash === '' || hash === '#' || hash === '#dashboard') return '#dashboard'
-  if (hash === '#settings' || hash === '#password-security') return hash
+  if (hash === '#settings' || hash === '#password-security' || hash === '#sessions') return hash
   if (hash === '#upload' || hash === '#files' || hash === '#search' || hash === '#kibana') return hash
   return 'not-found'
   
@@ -49,6 +50,7 @@ function App() {
   if (activePage === '#kibana') return <KibanaDashboard />
   if (activePage === '#settings') return <AccountSettingsPage />
   if (activePage === '#password-security') return <PasswordSecurityPage />
+  if (activePage === '#sessions') return <SessionPage />
   return <NotFoundPage />
 }
 

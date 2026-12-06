@@ -16,6 +16,22 @@ export type Account = Partial<{ [Field in keyof AccountProfile]: string | null }
   twoFactorEnabled?: boolean
 }
 
+export type AuthSession = {
+  id: string
+  createdAt: string
+  updatedAt: string
+  userId: string
+  expiresAt: string
+  token: string
+  ipAddress?: string | null
+  userAgent?: string | null
+}
+
+export type CurrentAuthSession = {
+  session: AuthSession
+  user: Account
+}
+
 export function formatAccountRole(role?: string | null) {
   if (role === 'devops') return 'DevOps'
   if (role === 'administrator') return 'Administrator'
@@ -34,6 +50,25 @@ export const currentAccountQuery = queryOptions({
   retry: false,
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
+})
+
+export const currentAuthSessionQuery = queryOptions({
+  queryKey: ['current-auth-session'],
+  queryFn: async ({ signal }): Promise<CurrentAuthSession | null> => {
+    const { data } = await api.get<CurrentAuthSession | null>('/auth/get-session', { signal })
+    return data
+  },
+  gcTime: 0,
+  retry: false,
+})
+
+export const activeSessionsQuery = queryOptions({
+  queryKey: ['active-sessions'],
+  queryFn: async ({ signal }): Promise<AuthSession[]> => {
+    const { data } = await api.get<AuthSession[]>('/auth/list-sessions', { signal })
+    return data
+  },
+  retry: false,
 })
 
 export async function updateAccountProfile(profile: AccountProfile & { name: string; image?: string }) {
@@ -65,4 +100,12 @@ export async function verifyTwoFactorCode(code: string) {
 
 export async function disableTwoFactor(password: string) {
   await api.post('/auth/two-factor/disable', { password })
+}
+
+export async function revokeAccountSession(token: string) {
+  await api.post('/auth/revoke-session', { token })
+}
+
+export async function revokeOtherAccountSessions() {
+  await api.post('/auth/revoke-other-sessions')
 }

@@ -10,7 +10,7 @@ import SettingsSidebar from '../../components/SidBare'
 import type { SettingsSection } from '../../components/SidBare'
 import './PIpage.css'
 
-const unavailableSections: SettingsSection[] = ['notifications', 'active-sessions']
+const unavailableSections: SettingsSection[] = ['notifications']
 const maxPhotoSize = 2 * 1024 * 1024
 
 function fullName(firstName: string, lastName: string) {
@@ -231,6 +231,7 @@ export default function AccountSettingsPage() {
             disabledSections={unavailableSections}
             onSectionChange={(section) => {
               if (section === 'password-security') window.location.hash = '#password-security'
+              if (section === 'active-sessions') window.location.hash = '#sessions'
             }}
           />
 
