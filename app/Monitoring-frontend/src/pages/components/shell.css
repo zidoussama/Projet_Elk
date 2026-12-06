@@ -73,13 +73,17 @@
   min-width: 0;
   align-items: center;
   gap: 9px;
-  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: #344154;
-  text-decoration: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .dashboard-account:hover,
-.dashboard-account[aria-current='page'] {
+.dashboard-account[aria-expanded='true'] {
   color: #0b6570;
 }
 
@@ -98,6 +102,152 @@
   background: transparent;
   color: #8793a2;
   cursor: pointer;
+}
+
+.dashboard-help-button:hover {
+  border-color: #cbd6e2;
+  color: #344154;
+}
+
+.dashboard-account-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.dashboard-profile-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% - 1px);
+  right: 0;
+  width: min(386px, calc(100vw - 32px));
+  overflow: hidden;
+  border: 1px solid #dfe5ec;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 36px rgb(22 39 61 / 14%);
+  color: #25364c;
+}
+
+.dashboard-profile-summary {
+  display: flex;
+  min-height: 92px;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border-bottom: 1px solid #e8edf2;
+  background: #f7f9fc;
+}
+
+.dashboard-profile-avatar {
+  width: 52px;
+  height: 52px;
+  font-size: 14px;
+}
+
+.dashboard-profile-identity {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dashboard-profile-identity strong,
+.dashboard-profile-identity span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-profile-identity strong {
+  color: #17283e;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dashboard-profile-identity span {
+  color: #718096;
+  font-size: 12px;
+}
+
+.dashboard-profile-actions {
+  padding: 8px;
+}
+
+.dashboard-profile-menu-item {
+  display: flex;
+  width: 100%;
+  min-height: 68px;
+  align-items: center;
+  gap: 13px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #596a80;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dashboard-profile-menu-item:hover,
+.dashboard-profile-menu-item:focus-visible {
+  background: #f6f8fb;
+}
+
+.dashboard-profile-menu-item + .dashboard-profile-menu-item {
+  border-top: 1px solid #e8edf2;
+  border-radius: 0 0 7px 7px;
+}
+
+.dashboard-profile-menu-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dashboard-profile-menu-copy strong {
+  color: #2f4056;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.dashboard-profile-menu-copy small {
+  color: #8793a3;
+  font-size: 11px;
+}
+
+.dashboard-profile-menu-chevron {
+  color: #718096;
+}
+
+.dashboard-signout-item {
+  color: #dc3636;
+}
+
+.dashboard-signout-item .dashboard-profile-menu-copy strong {
+  color: #dc3636;
+}
+
+.dashboard-signout-item:hover,
+.dashboard-signout-item:focus-visible {
+  background: #fff6f6;
+}
+
+.dashboard-signout-item:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.dashboard-profile-error {
+  margin: 8px 12px 10px;
+  color: #b42318;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .dashboard-avatar {
@@ -232,6 +382,10 @@
     gap: 7px;
   }
 
+  .dashboard-account-actions {
+    gap: 8px;
+  }
+
   .dashboard-help-button {
     width: 24px;
     height: 24px;
@@ -249,6 +403,10 @@
 
   .dashboard-nav-link {
     flex: 0 0 auto;
+  }
+
+  .dashboard-profile-menu {
+    right: -4px;
   }
 
   .dashboard-footer {

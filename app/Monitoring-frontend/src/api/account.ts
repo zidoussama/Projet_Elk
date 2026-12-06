@@ -109,3 +109,7 @@ export async function revokeAccountSession(token: string) {
 export async function revokeOtherAccountSessions() {
   await api.post('/auth/revoke-other-sessions')
 }
+
+export async function signOutAccount() {
+  await api.post('/auth/sign-out')
+}
