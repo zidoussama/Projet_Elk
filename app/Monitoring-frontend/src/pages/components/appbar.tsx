@@ -9,7 +9,7 @@ import {
   Upload,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
-import { currentAccountQuery } from '../../api/account'
+import { currentAccountQuery, formatAccountRole } from '../../api/account'
 import type { DashboardAppBarProps, DashboardNavItem } from '../../types/dashboard'
 import './shell.css'
 
@@ -31,7 +31,7 @@ function AppBar({
 }: DashboardAppBarProps) {
   const { data: account } = useQuery(currentAccountQuery)
   const name = userName ?? account?.name
-  const role = userRole ?? account?.jobTitle
+  const role = userRole ?? formatAccountRole(account?.role)
   const image = userImage === undefined ? account?.image : userImage
   const initials = name?.trim().split(/\s+/).slice(0, 2)
     .map((word) => Array.from(word)[0]).join('').toUpperCase()

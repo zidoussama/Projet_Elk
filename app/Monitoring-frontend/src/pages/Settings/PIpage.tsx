@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Cookies from 'js-cookie'
-import { currentAccountQuery, updateAccountProfile } from '../../api/account'
+import { currentAccountQuery, formatAccountRole, updateAccountProfile } from '../../api/account'
 import type { Account, AccountProfile } from '../../api/account'
 import AppBar from '../components/appbar'
 import Footer from '../components/footer'
@@ -12,21 +12,6 @@ import './PIpage.css'
 
 const unavailableSections: SettingsSection[] = ['password-security', 'notifications', 'active-sessions']
 const maxPhotoSize = 2 * 1024 * 1024
-
-const preferences = [
-  {
-    name: 'team',
-    label: 'Team',
-    options: [
-      ['', 'Select a team'],
-      ['Platform Engineering', 'Platform Engineering'],
-      ['Engineering', 'Engineering'],
-      ['Operations', 'Operations'],
-      ['Security', 'Security'],
-    ],
-  },
-  
-] as const
 
 function fullName(firstName: string, lastName: string) {
   return [firstName, lastName].filter(Boolean).join(' ')
@@ -41,8 +26,6 @@ function getInitialProfile(account: Account): AccountProfile {
   return {
     firstName: matchesSavedName ? savedFirstName : firstName,
     lastName: matchesSavedName ? savedLastName : lastNameParts.join(' '),
-    jobTitle: account.jobTitle ?? '',
-    team: account.team ?? '',
   }
 }
 
@@ -116,7 +99,6 @@ function ProfileForm({ account, onSave }: { account: Account; onSave: (account: 
       ...draft,
       firstName: draft.firstName.trim(),
       lastName: draft.lastName.trim(),
-      jobTitle: draft.jobTitle.trim(),
     }
 
     if (!profile.firstName) {
@@ -203,27 +185,6 @@ function ProfileForm({ account, onSave }: { account: Account; onSave: (account: 
             Work email
             <input type="email" name="email" autoComplete="email" value={account.email} readOnly />
           </label>
-          <label>
-            Job title
-            <input
-              name="jobTitle"
-              autoComplete="organization-title"
-              maxLength={100}
-              value={draft.jobTitle}
-              onChange={(event) => updateField('jobTitle', event.target.value)}
-            />
-          </label>
-          {preferences.map(({ name, label, options }) => (
-            <label key={name}>
-              {label}
-              <select name={name} value={draft[name]} onChange={(event) => updateField(name, event.target.value)}>
-                {!options.some(([value]) => value === draft[name]) && (
-                  <option value={draft[name]}>{draft[name]}</option>
-                )}
-                {options.map(([value, description]) => <option key={value} value={value}>{description}</option>)}
-              </select>
-            </label>
-          ))}
         </fieldset>
       </div>
 
@@ -250,7 +211,7 @@ export default function AccountSettingsPage() {
   const isLoadingAccount = accountQuery.isPending || (accountQuery.isFetching && !accountQuery.isFetchedAfterMount)
   const account = accountQuery.data
   const userName = account?.name || 'Account'
-  const userRole = account?.jobTitle ?? ''
+  const userRole = formatAccountRole(account?.role)
 
   return (
     <div className="account-settings-page">

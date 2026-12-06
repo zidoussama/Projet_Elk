@@ -2,6 +2,7 @@
 const { betterAuth } = require("better-auth");
 const { mongodbAdapter } = require("@better-auth/mongo-adapter");
 const { admin, openAPI, twoFactor } = require("better-auth/plugins");
+const { adminAc, userAc } = require("better-auth/plugins/admin/access");
 const nodemailer = require("nodemailer");
 const { z } = require("zod");
 
@@ -44,18 +45,35 @@ function getAdminUserIds() {
 }
 
 async function ensureUserRoles(mongoDatabase) {
-    const result = await mongoDatabase.collection("user").updateMany(
+    const users = mongoDatabase.collection("user");
+    const roleMigrations = [
+        { from: "user", to: "devops" },
+        { from: "admin", to: "administrator" }
+    ];
+
+    for (const { from, to } of roleMigrations) {
+        const result = await users.updateMany(
+            { role: from },
+            { $set: { role: to } }
+        );
+
+        if (result.modifiedCount > 0) {
+            console.log(`Migrated ${result.modifiedCount} user(s) from role ${from} to ${to}`);
+        }
+    }
+
+    const result = await users.updateMany(
         {
             $or: [
                 { role: { $exists: false } },
                 { role: null }
             ]
         },
-        { $set: { role: "user" } }
+        { $set: { role: "devops" } }
     );
 
     if (result.modifiedCount > 0) {
-        console.log(`Assigned default user role to ${result.modifiedCount} existing user(s)`);
+        console.log(`Assigned the default DevOps role to ${result.modifiedCount} existing user(s)`);
     }
 }
 
@@ -109,9 +127,7 @@ function createAuth(mongoDatabase) {
         user: {
             additionalFields: {
                 firstName: profileText(80),
-                lastName: profileText(80),
-                jobTitle: profileText(100),
-                team: profileText(80)
+                lastName: profileText(80)
             }
         },
 
@@ -128,8 +144,12 @@ function createAuth(mongoDatabase) {
 
         plugins: [
             admin({
-                defaultRole: "user",
-                adminRoles: ["admin"],
+                defaultRole: "devops",
+                adminRoles: ["administrator"],
+                roles: {
+                    devops: userAc,
+                    administrator: adminAc
+                },
                 adminUserIds: getAdminUserIds()
             }),
             twoFactor({

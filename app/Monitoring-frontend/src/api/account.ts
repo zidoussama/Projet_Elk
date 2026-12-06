@@ -4,8 +4,6 @@ import api from './axios'
 export type AccountProfile = {
   firstName: string
   lastName: string
-  jobTitle: string
-  team: string
 }
 
 export type Account = Partial<{ [Field in keyof AccountProfile]: string | null }> & {
@@ -14,6 +12,13 @@ export type Account = Partial<{ [Field in keyof AccountProfile]: string | null }
   email: string
   emailVerified: boolean
   image?: string | null
+  role?: string | null
+}
+
+export function formatAccountRole(role?: string | null) {
+  if (role === 'devops') return 'DevOps'
+  if (role === 'administrator') return 'Administrator'
+  return role ?? ''
 }
 
 async function getCurrentAccount(signal: AbortSignal): Promise<Account | null> {

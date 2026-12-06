@@ -42,7 +42,7 @@ type SettingsSidebarProps = {
 
 export default function SettingsSidebar({
   userName = 'Alex Morgan',
-  userRole = 'DevOps Engineer',
+  userRole = '',
   userImage,
   activeSection,
   disabledSections,

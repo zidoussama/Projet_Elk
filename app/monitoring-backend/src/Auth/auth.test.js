@@ -1,5 +1,39 @@
 const nodemailer = require("nodemailer");
-const { sendResetPasswordEmail } = require("./auth");
+const { ensureUserRoles, sendResetPasswordEmail } = require("./auth");
+
+describe("ensureUserRoles", () => {
+    it("migrates existing roles and assigns DevOps to users without a role", async () => {
+        const updateMany = vi.fn().mockResolvedValue({ modifiedCount: 0 });
+        const users = { updateMany };
+        const mongoDatabase = {
+            collection: vi.fn().mockReturnValue(users)
+        };
+
+        await ensureUserRoles(mongoDatabase);
+
+        expect(mongoDatabase.collection).toHaveBeenCalledWith("user");
+        expect(updateMany).toHaveBeenNthCalledWith(
+            1,
+            { role: "user" },
+            { $set: { role: "devops" } }
+        );
+        expect(updateMany).toHaveBeenNthCalledWith(
+            2,
+            { role: "admin" },
+            { $set: { role: "administrator" } }
+        );
+        expect(updateMany).toHaveBeenNthCalledWith(
+            3,
+            {
+                $or: [
+                    { role: { $exists: false } },
+                    { role: null }
+                ]
+            },
+            { $set: { role: "devops" } }
+        );
+    });
+});
 
 describe("sendResetPasswordEmail", () => {
     afterEach(() => {
