@@ -37,7 +37,9 @@ can still match (for example, `dqtabase` can match `database`). Text results are
 ordered by Elasticsearch relevance score first; the requested timestamp order is
 the tie-breaker. Query syntax uses `simple_query_string` with `AND`, `OR`, `NOT`,
 quoted phrases and precedence. Searches without text are ordered by timestamp.
-Each page contains at most 50 results. Invalid or missing `page` values fall
+Each page contains at most 20 results. The backend sets this page size and
+returns it in `size`; the frontend uses that value to calculate pagination.
+Invalid or missing `page` values fall
 back to page 1; any sort value other than `asc` is treated as `desc`.
 
 ## Response
@@ -47,7 +49,7 @@ The route returns `200 OK`:
 ```json
 {
   "page": 1,
-  "size": 50,
+  "size": 20,
   "total": 1,
   "services": ["checkout", "orders"],
   "results": [

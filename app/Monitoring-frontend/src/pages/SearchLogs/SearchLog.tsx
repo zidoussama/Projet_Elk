@@ -153,6 +153,23 @@ function getLevelClass(level?: string): string {
   return `log-search-level-${normalized}`
 }
 
+function getVisiblePages(currentPage: number, totalPages: number): Array<number | 'ellipsis'> {
+  const pages = [...new Set([
+    1,
+    totalPages,
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+  ].filter((page) => page >= 1 && page <= totalPages))].sort((a, b) => a - b)
+
+  return pages.flatMap((page, index) => {
+    const previousPage = pages[index - 1]
+    return index > 0 && previousPage !== undefined && page - previousPage > 1
+      ? ['ellipsis', page] as const
+      : [page] as const
+  })
+}
+
 function SearchLog() {
   const [filters, setFilters] = useState<SearchFilters>(emptyFilters)
   const [activeFilters, setActiveFilters] = useState<SearchFilters | null>(null)
@@ -198,7 +215,7 @@ function SearchLog() {
     ? [...services, activeFilters.service].sort((a, b) => a.localeCompare(b))
     : services
   const currentPage = results?.page ?? activeQuery?.page ?? 1
-  const totalPages = Math.max(1, Math.ceil((results?.total ?? 0) / (results?.size ?? 50)))
+  const totalPages = Math.max(1, Math.ceil((results?.total ?? 0) / (results?.size ?? 20)))
 
   function updateFilter<K extends keyof SearchFilters>(key: K, value: SearchFilters[K]) {
     setFilters((current) => ({ ...current, [key]: value }))
@@ -475,6 +492,23 @@ function SearchLog() {
                   >
                     <ChevronLeft size={16} />
                   </button>
+                  {getVisiblePages(currentPage, totalPages).map((page, index) => (
+                    page === 'ellipsis' ? (
+                      <span className="log-search-page-ellipsis" key={`ellipsis-${index}`} aria-hidden="true">…</span>
+                    ) : (
+                      <button
+                        type="button"
+                        key={page}
+                        aria-label={`Page ${page}`}
+                        aria-current={currentPage === page ? 'page' : undefined}
+                        className={currentPage === page ? 'is-current' : ''}
+                        disabled={currentPage === page || searchMutation.isPending}
+                        onClick={() => changePage(page)}
+                      >
+                        {page}
+                      </button>
+                    )
+                  ))}
                   <button
                     type="button"
                     aria-label="Next results page"

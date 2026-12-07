@@ -610,6 +610,7 @@
 
 .log-search-pagination > div {
   display: flex;
+  align-items: center;
   gap: 5px;
 }
 
@@ -625,9 +626,41 @@
   cursor: pointer;
 }
 
+.log-search-pagination button.is-current {
+  border-color: #24466f;
+  background: #24466f;
+  color: #fff;
+}
+
 .log-search-pagination button:disabled {
   cursor: default;
-  opacity: 0.45;
+}
+
+.log-search-pagination button:not(.is-current):hover:not(:disabled) {
+  border-color: #aab9c9;
+  background: #f5f8fb;
+}
+
+.log-search-page-ellipsis {
+  color: #7e8b9b;
+  font-size: 10px;
+}
+
+@media (max-width: 680px) {
+  .log-search-pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .log-search-pagination > span {
+    width: 100%;
+    text-align: center;
+  }
+
+  .log-search-pagination > div {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
 }
 
 .log-search-query-hint {

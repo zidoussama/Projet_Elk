@@ -4,7 +4,7 @@ const {
     normalizeLogRecord
 } = require("../utils/logLevel");
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 20;
 const INDEX_PATTERN = "logs-ecom-*";
 const SEARCH_FIELDS = [
     "message",

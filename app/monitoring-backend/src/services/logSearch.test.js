@@ -113,9 +113,9 @@ describe("log search", () => {
         expect(csv).not.toContain('"fatal"');
     });
 
-    it("uses 50 logs per page and defaults to page 1", () => {
-        expect(parsePage({ page: "3" })).toEqual({ page: 3, size: 50 });
-        expect(parsePage({ page: "invalid" })).toEqual({ page: 1, size: 50 });
+    it("uses 20 logs per page and defaults to page 1", () => {
+        expect(parsePage({ page: "3" })).toEqual({ page: 3, size: 20 });
+        expect(parsePage({ page: "invalid" })).toEqual({ page: 1, size: 20 });
     });
 
     it("sorts newest logs by default", () => {
