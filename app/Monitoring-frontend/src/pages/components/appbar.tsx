@@ -6,7 +6,7 @@ import {
   Clock3,
   Folder,
   LayoutDashboard,
-  CircleHelp,
+  BellRing,
   LogOut,
   Search,
   Settings,
@@ -123,7 +123,7 @@ function AppBar({
 
       <div className="dashboard-account-actions" ref={accountActionsRef} onKeyDown={handleProfileMenuKeyDown}>
         <button className="dashboard-help-button" type="button" aria-label="Help">
-          <CircleHelp size={17} strokeWidth={1.6} aria-hidden="true" />
+          <BellRing size={17} strokeWidth={1.6} aria-hidden="true" />
         </button>
         <button
           className="dashboard-account"
