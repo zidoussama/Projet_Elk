@@ -85,19 +85,23 @@ function parsePage(params = {}) {
     };
 }
 
-function buildSort(sort) {
+function buildSort(sort, prioritizeRelevance = false) {
     const normalized = String(sort || "desc").toLowerCase();
-    return [{ "@timestamp": normalized === "asc" ? "asc" : "desc" }];
+    const timestampSort = { "@timestamp": normalized === "asc" ? "asc" : "desc" };
+    return prioritizeRelevance
+        ? [{ _score: { order: "desc" } }, timestampSort]
+        : [timestampSort];
 }
 
 async function searchLogs(params = {}) {
     const { page, size } = parsePage(params);
+    const text = String(params.text || params.q || "").trim();
     const response = await elasticClient.search({
         index: INDEX_PATTERN,
         from: (page - 1) * size,
         size,
         query: buildSearchQuery(params),
-        sort: buildSort(params.sort),
+        sort: buildSort(params.sort, Boolean(text)),
         aggs: {
             services: {
                 terms: { field: "service", size: 100 }

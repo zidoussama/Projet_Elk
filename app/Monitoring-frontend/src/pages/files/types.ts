@@ -31,20 +31,3 @@ export interface UploadedFileListQuery {
   sortBy?: 'filename' | 'uploadDate' | 'size' | 'status' | 'logCount'
   sortOrder?: 'asc' | 'desc'
 }
-
-export interface UploadPreviewResponse {
-  filename: string
-  type: LogFileFormat
-  size: number
-  lineCount: number
-  preview: string[]
-  validation: {
-    valid: boolean
-    message: string
-  }
-}
-
-export interface UploadResponse {
-  message: string
-  file: UploadedFile
-}

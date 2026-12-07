@@ -32,8 +32,11 @@ Accept: application/json
 
 Text searches cover `message`, `event_type`, `service`, `level`, `event_id`,
 `environment`, `status`, `status_code`, `order_id` and `user_id`. Plain text uses
-Elasticsearch `multi_match` with automatic fuzziness. Query syntax uses
-`simple_query_string` with `AND`, `OR`, `NOT`, quoted phrases and precedence.
+Elasticsearch `multi_match` with automatic fuzziness, so small spelling errors
+can still match (for example, `dqtabase` can match `database`). Text results are
+ordered by Elasticsearch relevance score first; the requested timestamp order is
+the tie-breaker. Query syntax uses `simple_query_string` with `AND`, `OR`, `NOT`,
+quoted phrases and precedence. Searches without text are ordered by timestamp.
 Each page contains at most 50 results. Invalid or missing `page` values fall
 back to page 1; any sort value other than `asc` is treated as `desc`.
 

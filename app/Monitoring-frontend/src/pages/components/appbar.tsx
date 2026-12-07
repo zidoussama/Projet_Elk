@@ -15,10 +15,10 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Cookies from 'js-cookie'
 import { currentAccountQuery, formatAccountRole, signOutAccount } from '../../api/account'
-import type { DashboardAppBarProps, DashboardNavItem } from '../../types/dashboard'
+import type { AppBarProps, AppNavItem } from './types'
 import './shell.css'
 
-const navigation: { label: DashboardNavItem; href: string; icon: typeof LayoutDashboard }[] = [
+const navigation: { label: AppNavItem; href: string; icon: typeof LayoutDashboard }[] = [
   { label: 'Dashboard', href: '#dashboard', icon: LayoutDashboard },
   { label: 'Upload', href: '#upload', icon: Upload },
   { label: 'Files', href: '#files', icon: Folder },
@@ -33,7 +33,7 @@ function AppBar({
   userName,
   userRole,
   userImage,
-}: DashboardAppBarProps) {
+}: AppBarProps) {
   const { data: account } = useQuery(currentAccountQuery)
   const queryClient = useQueryClient()
   const accountActionsRef = useRef<HTMLDivElement>(null)

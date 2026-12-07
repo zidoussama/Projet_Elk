@@ -1,12 +1,3 @@
-export type DashboardNavItem = 'Dashboard' | 'Upload' | 'Files' | 'Search' | 'History' | 'Kibana' | 'metrics' | 'Settings'
-
-export interface DashboardAppBarProps {
-  activeItem?: DashboardNavItem
-  userName?: string
-  userRole?: string
-  userImage?: string | null
-}
-
 export interface DashboardMetric {
   label: string
   value: string
@@ -40,32 +31,4 @@ export interface DashboardLogRecord {
   level: string
   service: string
   message: string
-}
-
-export interface DashboardSearchLog {
-  id?: string
-  index?: string
-  level?: string
-  service?: string
-  message?: string
-  timestamp?: string
-  '@timestamp'?: string
-}
-
-export interface DashboardLogSearchResponse {
-  page: number
-  size: number
-  total: number
-  results: DashboardSearchLog[]
-  services?: string[]
-}
-
-export interface LogSearchQuery {
-  text?: string
-  level?: string
-  service?: string
-  from?: string
-  to?: string
-  page?: number
-  sort?: 'asc' | 'desc'
 }

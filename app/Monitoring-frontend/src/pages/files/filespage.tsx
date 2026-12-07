@@ -19,7 +19,7 @@ import {
 import { deleteUploadedFile, downloadUploadedFile, getUploadedFiles } from '../../api/api'
 import AppBar from '../components/appbar'
 import Footer from '../components/footer'
-import type { UploadedFile } from '../../types/files'
+import type { UploadedFile } from './types'
 import './filespage.css'
 
 const FILES_QUERY_KEY = ['uploaded-files']

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { getDashboardStats, getLatestDashboardLogs } from '../../../api/api'
-import type { DashboardEvolutionInterval } from '../../../types/dashboard'
+import type { DashboardEvolutionInterval } from '../types'
 
 const REFRESH_INTERVAL = 30_000
 

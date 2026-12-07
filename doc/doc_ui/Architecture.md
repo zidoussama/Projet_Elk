@@ -27,12 +27,14 @@ par ces écrans.
 | `#upload` | Import de fichier |
 | `#files` | Liste de fichiers |
 | `#search` | Recherche et recherches récentes |
+| `#history` | Page temporaire indiquant que l’historique complet arrive plus tard |
 | `#kibana` | Dashboard Kibana intégré |
 
 Les routes applicatives sont soumises au marqueur client `sessionActive`. Le
-backend vérifie séparément le cookie Better Auth sur les API protégées. Les
-liens `#history` et `#metrics` sont visibles dans l’AppBar, mais ne sont pas
-pris en charge par le routeur et aboutissent à la page 404.
+backend vérifie séparément le cookie Better Auth sur les API protégées. Le hash
+`#history` mène à une page temporaire sans fonctionnalités d’historique. Le hash
+`#metrics` est visible dans l’AppBar, mais n’est pas pris en charge et aboutit à
+la page 404.
 
 ## Structure des sources
 
@@ -49,10 +51,19 @@ pris en charge par le routeur et aboutissent à la page 404.
 | `src/pages/files/filespage.tsx` | Liste et actions sur les fichiers |
 | `src/pages/components/appbar.tsx` | Marque et navigation |
 | `src/pages/components/footer.tsx` | Pied de page |
+| `src/pages/components/types.ts` | Types partagés des propriétés de l’AppBar et des éléments de navigation |
 | `src/pages/auth/LoginPage.tsx` | Formulaire de connexion |
 | `src/pages/auth/ForgetPassword.tsx` | Dialogue de réinitialisation, appelé par LoginPage |
-| `src/types/dashboard.ts` | Types des réponses API et des propriétés du dashboard |
+| `src/pages/dashboard/types.ts` | Types des métriques et réponses du dashboard |
+| `src/pages/SearchLogs/types.ts` | Types de la requête, des résultats et de la réponse de recherche |
+| `src/pages/files/types.ts` | Types partagés par la liste des fichiers et l’entité fichier téléversé |
+| `src/pages/fileupload/types.ts` | Types propres aux réponses de prévisualisation et téléversement |
 | `src/index.css`, `src/App.css`, styles des pages | Styles globaux et styles d’écran |
+
+Les types spécifiques sont placés avec leur fonctionnalité. Les contrats du
+client API importent ces types; le modèle `UploadedFile` reste partagé entre la
+liste des fichiers et le téléversement, tandis que les réponses propres à
+l’import sont définies dans `fileupload/types.ts`.
 
 Les icônes visibles viennent principalement de `lucide-react`.
 

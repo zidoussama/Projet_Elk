@@ -69,9 +69,18 @@ logs afin que l’échec d’une requête puisse être affiché dans sa section.
 
 ## Types
 
-Les interfaces de réponse et les modèles de présentation (`DashboardMetric`,
-`DashboardLogRecord`, `DashboardLevelSummary`, `DashboardSearchLog`,
-`LogSearchQuery`) sont définis dans
-[dashboard.ts](../../app/Monitoring-frontend/src/types/dashboard.ts). Ils
-décrivent les formes attendues côté frontend; ils ne valident pas à eux seuls le
-JSON reçu à l’exécution.
+Les types sont organisés avec les fonctionnalités qui les utilisent:
+
+- [Dashboard](../../app/Monitoring-frontend/src/pages/dashboard/types.ts):
+  statistiques, métriques et évolution;
+- [Recherche](../../app/Monitoring-frontend/src/pages/SearchLogs/types.ts):
+  paramètres de requête et réponse Elasticsearch;
+- [Fichiers](../../app/Monitoring-frontend/src/pages/files/types.ts):
+  entité fichier et paramètres/réponse de la liste;
+- [Téléversement](../../app/Monitoring-frontend/src/pages/fileupload/types.ts):
+  prévisualisation et réponse du téléversement;
+- [Navigation partagée](../../app/Monitoring-frontend/src/pages/components/types.ts):
+  propriétés AppBar et éléments du menu.
+
+Ils décrivent les formes attendues côté frontend; ils ne valident pas à eux seuls
+le JSON reçu à l’exécution.

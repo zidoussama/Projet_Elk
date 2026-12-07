@@ -1,0 +1,73 @@
+.search-history-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f4f6f9;
+  color: #202b3b;
+}
+
+.search-history-main {
+  width: min(100% - 9vw, 1380px);
+  flex: 1;
+  margin: 0 auto;
+  padding: 28px 0;
+}
+
+.search-history-placeholder {
+  max-width: 620px;
+  margin: 48px auto;
+  padding: 36px;
+  border: 1px solid #e6ebf0;
+  border-radius: 9px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 2px 7px rgba(24, 44, 68, 0.035);
+}
+
+.search-history-icon {
+  width: 48px;
+  height: 48px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #eef4f8;
+  color: #6386a7;
+}
+
+.search-history-placeholder h1 {
+  margin: 16px 0 8px;
+  font-size: 22px;
+}
+
+.search-history-placeholder p {
+  margin: 0 auto 20px;
+  color: #7c899b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.search-history-placeholder a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #315a82;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.search-history-placeholder a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 680px) {
+  .search-history-main {
+    width: calc(100% - 28px);
+    padding-top: 18px;
+  }
+
+  .search-history-placeholder {
+    margin: 28px auto;
+    padding: 28px 20px;
+  }
+}

@@ -36,7 +36,7 @@
   display: grid;
   grid-template-columns: minmax(0, 2.5fr) minmax(280px, 0.92fr);
   gap: 16px;
-  align-items: stretch;
+  align-items: start;
 }
 
 .log-search-form-card,
@@ -254,6 +254,10 @@
 }
 
 .log-search-recent-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   padding: 17px 18px 13px;
   border-bottom: 1px solid #eef1f4;
 }
@@ -270,6 +274,22 @@
   margin: 5px 0 0;
   color: #929eac;
   font-size: 9px;
+}
+
+.log-search-history-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  color: #315a82;
+  font-size: 9px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.log-search-history-link:hover {
+  color: #1d3d64;
+  text-decoration: underline;
 }
 
 .log-search-recent-list {

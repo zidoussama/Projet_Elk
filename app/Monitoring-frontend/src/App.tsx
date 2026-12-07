@@ -4,6 +4,7 @@ import NotFoundPage from './pages/404Page'
 import FileUploadPage from './pages/fileupload/fileuploadpage'
 import FilesPage from './pages/files/filespage'
 import SearchLog from './pages/SearchLogs/SearchLog'
+import SearchHistoryPage from './pages/SearchHistory/SearchHistoryPage'
 import './App.css'
 import KibanaDashboard from './pages/Kibana/KibanaDashboard'
 
@@ -25,7 +26,7 @@ function getCurrentRoute(): string {
   }
   if (hash === '' || hash === '#' || hash === '#dashboard') return '#dashboard'
   if (hash === '#settings' || hash === '#password-security' || hash === '#sessions') return hash
-  if (hash === '#upload' || hash === '#files' || hash === '#search' || hash === '#kibana') return hash
+  if (hash === '#upload' || hash === '#files' || hash === '#search' || hash === '#history' || hash === '#kibana') return hash
   return 'not-found'
   
 }
@@ -46,6 +47,7 @@ function App() {
   if (activePage === '#upload') return <FileUploadPage />
   if (activePage === '#files') return <FilesPage />
   if (activePage === '#search') return <SearchLog />
+  if (activePage === '#history') return <SearchHistoryPage />
   if (activePage === '#dashboard') return <Dashboard />
   if (activePage === '#kibana') return <KibanaDashboard />
   if (activePage === '#settings') return <AccountSettingsPage />

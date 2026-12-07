@@ -42,8 +42,9 @@ Frontend entry points and page behavior are described in the
 | `#search` | Log search and browser-local recent searches |
 | `#kibana` | Embedded Kibana dashboard |
 
-The AppBar also displays `#history` and `#metrics` links, but those routes are
-not implemented in `App.tsx` yet.
+The AppBar also displays `#history` and `#metrics` links. `#history` currently
+opens a placeholder page; the full history feature is not implemented.
+`#metrics` is not routed yet.
 
 ## Authentication flow
 
@@ -123,9 +124,10 @@ from the user's browser at that address.
 
 ## Known gaps and limitations
 
-1. The separate Figma-style search-history page is not implemented. Current
-   recent searches are a five-entry browser-local list.
-2. The `#history` and `#metrics` navigation destinations are not routed.
+1. The separate Figma-style search-history feature is not implemented. Current
+   recent searches are a five-entry browser-local list, and `#history` only
+   displays a placeholder.
+2. The `#metrics` navigation destination is not routed.
 3. `/api/logs/stream` is not protected by the session middleware, unlike the
    other custom routes documented as protected.
 4. The frontend's `sessionActive` marker is not a server-verified session state;

@@ -25,13 +25,14 @@ sélectionner ses écrans dans `App.tsx`; elle n’utilise pas React Router.
 | `#upload` | Import de fichier |
 | `#files` | Liste des fichiers |
 | `#search` | Recherche des logs |
+| `#history` | Page temporaire indiquant que l’historique complet n’est pas encore développé |
 | `#kibana` | Dashboard Kibana intégré |
 
 Les routes applicatives ne sont affichées que si le navigateur a le cookie
 `sessionActive=true`. Ce cookie est un marqueur de navigation côté client; il ne
 remplace pas la session Better Auth vérifiée par le backend pour les API.
-L’AppBar affiche aussi `#history` et `#metrics`, mais ces destinations ne sont
-pas implémentées et aboutissent à la page 404.
+`#history` ouvre une page temporaire; l’historique complet n’est pas encore
+implémenté. Le hash `#metrics` n’est pas routé et aboutit à la page 404.
 
 ## Sources principales
 

@@ -3,19 +3,16 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   AlertCircle,
-  ArrowRight,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Clock3,
   History,
   Search,
-  SlidersHorizontal,
 } from 'lucide-react'
 import { searchLogs } from '../../api/api'
 import AppBar from '../components/appbar'
 import Footer from '../components/footer'
-import type { DashboardSearchLog, LogSearchQuery } from '../../types/dashboard'
+import type { LogSearchQuery, SearchLogRecord } from './types'
 import './SearchLog.css'
 
 const RECENT_SEARCHES_KEY = 'logsight.recent-searches'
@@ -161,7 +158,7 @@ function SearchLog() {
   const [activeFilters, setActiveFilters] = useState<SearchFilters | null>(null)
   const [activeQuery, setActiveQuery] = useState<LogSearchQuery | null>(null)
   const [recentSearches, setRecentSearches] = useState<RecentSearch[]>(readRecentSearches)
-  const [showSyntax, setShowSyntax] = useState(false)
+  
   const [formError, setFormError] = useState('')
 
   const servicesQuery = useQuery({
@@ -366,8 +363,14 @@ function SearchLog() {
 
           <aside className="log-search-recent-card" aria-labelledby="recent-searches-title">
             <div className="log-search-recent-heading">
-              <h2 id="recent-searches-title">Recent searches</h2>
-              <p>Quickly run a previous query</p>
+              <div>
+                <h2 id="recent-searches-title">Recent searches</h2>
+                <p>Quickly run a previous query</p>
+              </div>
+              <a className="log-search-history-link" href="#history">
+                View history
+                <ChevronRight size={14} aria-hidden="true" />
+              </a>
             </div>
             {recentSearches.length === 0 ? (
               <div className="log-search-recent-empty">
@@ -397,33 +400,7 @@ function SearchLog() {
           </aside>
         </section>
 
-        <section className={`log-search-tips${showSyntax ? ' is-expanded' : ''}`}>
-          <span className="log-search-tips-icon"><SlidersHorizontal size={17} /></span>
-          <div className="log-search-tips-copy">
-            <strong>Search tips</strong>
-            <p>Use quotes for exact phrases, <code>field:value</code> for structured filtering, and <code>AND</code>, <code>OR</code>, <code>NOT</code> to combine terms.</p>
-            {showSyntax && (
-              <div className="log-search-syntax-panel">
-                <strong>Query syntax examples</strong>
-                <ul>
-                  <li><code>"gateway timeout"</code> matches an exact phrase.</li>
-                  <li><code>service:orders AND level:ERROR</code> combines field filters.</li>
-                  <li><code>status_code:504 OR status_code:502</code> matches either value.</li>
-                  <li>Supported fields include message, service, level, event_type, event_id, status, status_code, environment, order_id and user_id.</li>
-                </ul>
-              </div>
-            )}
-          </div>
-          <button
-            type="button"
-            className="log-search-syntax-toggle"
-            aria-expanded={showSyntax}
-            onClick={() => setShowSyntax((expanded) => !expanded)}
-          >
-            {showSyntax ? 'Hide query syntax' : 'View query syntax'}
-            <ArrowRight size={13} />
-          </button>
-        </section>
+        
 
         {searchError && (
           <div className="log-search-error-banner" role="alert">
@@ -469,7 +446,7 @@ function SearchLog() {
                   {searchMutation.isPending ? (
                     <tr><td className="log-search-table-message" colSpan={4}>Loading matching logs…</td></tr>
                   ) : results?.results.length ? (
-                    results.results.map((log: DashboardSearchLog, index) => (
+                    results.results.map((log: SearchLogRecord, index) => (
                       <tr key={log.id || `${log['@timestamp'] || log.timestamp || 'log'}-${index}`}>
                         <td>{formatTimestamp(log['@timestamp'] || log.timestamp)}</td>
                         <td><span className={`log-search-level ${getLevelClass(log.level)}`}>{log.level || 'UNKNOWN'}</span></td>
@@ -511,11 +488,6 @@ function SearchLog() {
             )}
           </section>
         )}
-
-        <div className="log-search-query-hint">
-          <Clock3 size={13} />
-          Searches run against indexed Elasticsearch logs.
-        </div>
       </main>
 
       <Footer />

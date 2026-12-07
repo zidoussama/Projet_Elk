@@ -1,17 +1,18 @@
 import api from './axios'
 import type {
   DashboardLogRecord,
-  DashboardLogSearchResponse,
   DashboardEvolutionInterval,
   DashboardStatsResponse,
-  LogSearchQuery,
-} from '../types/dashboard'
+} from '../pages/dashboard/types'
+import type { LogSearchQuery, SearchLogsResponse } from '../pages/SearchLogs/types'
 import type {
   UploadedFileListResponse,
   UploadedFileListQuery,
+} from '../pages/files/types'
+import type {
   UploadPreviewResponse,
   UploadResponse,
-} from '../types/files'
+} from '../pages/fileupload/types'
 
 export async function previewLogFile(file: File): Promise<UploadPreviewResponse> {
   const formData = new FormData()
@@ -75,7 +76,7 @@ function formatLogTimestamp(timestamp?: string): string {
 }
 
 export async function getLatestDashboardLogs(): Promise<DashboardLogRecord[]> {
-  const { data } = await api.get<DashboardLogSearchResponse>('/logs/search', {
+  const { data } = await api.get<SearchLogsResponse>('/logs/search', {
     params: { page: 1, sort: 'desc' },
   })
 
@@ -89,7 +90,7 @@ export async function getLatestDashboardLogs(): Promise<DashboardLogRecord[]> {
 
 export async function searchLogs(
   params: LogSearchQuery = {},
-): Promise<DashboardLogSearchResponse> {
-  const { data } = await api.get<DashboardLogSearchResponse>('/logs/search', { params })
+): Promise<SearchLogsResponse> {
+  const { data } = await api.get<SearchLogsResponse>('/logs/search', { params })
   return data
 }

@@ -49,6 +49,30 @@ describe("log search", () => {
         expect(query.simple_query_string.flags).toContain("OR");
     });
 
+    it("uses fuzzy matching and relevance sorting for plain text searches", async () => {
+        const originalSearch = elasticClient.search;
+        let request;
+        elasticClient.search = async params => {
+            request = params;
+            return {
+                hits: { hits: [], total: { value: 0 } },
+                aggregations: { services: { buckets: [] } }
+            };
+        };
+
+        try {
+            await searchLogs({ text: "dqtabase" });
+
+            expect(request.query.bool.must[0].multi_match.fuzziness).toBe("AUTO");
+            expect(request.sort).toEqual([
+                { _score: { order: "desc" } },
+                { "@timestamp": "desc" }
+            ]);
+        } finally {
+            elasticClient.search = originalSearch;
+        }
+    });
+
     it("returns available service names with search results", async () => {
         const originalSearch = elasticClient.search;
         elasticClient.search = async params => {
@@ -97,6 +121,17 @@ describe("log search", () => {
     it("sorts newest logs by default", () => {
         expect(buildSort()).toEqual([{ "@timestamp": "desc" }]);
         expect(buildSort("asc")).toEqual([{ "@timestamp": "asc" }]);
+    });
+
+    it("sorts text matches by relevance before the timestamp tie-breaker", () => {
+        expect(buildSort("desc", true)).toEqual([
+            { _score: { order: "desc" } },
+            { "@timestamp": "desc" }
+        ]);
+        expect(buildSort("asc", true)).toEqual([
+            { _score: { order: "desc" } },
+            { "@timestamp": "asc" }
+        ]);
     });
 
     it("exports flattened log fields to CSV", () => {

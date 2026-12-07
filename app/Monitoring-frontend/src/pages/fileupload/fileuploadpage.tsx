@@ -18,8 +18,8 @@ import Footer from '../components/footer'
 import type {
   LogFileFormat,
   UploadedFile,
-  UploadPreviewResponse,
-} from '../../types/files'
+} from '../files/types'
+import type { UploadPreviewResponse } from './types'
 import './fileuploadpage.css'
 
 const MAX_FILE_SIZE_MB = 100

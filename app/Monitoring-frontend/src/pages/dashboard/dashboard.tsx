@@ -29,7 +29,7 @@ import type {
   DashboardEvolutionInterval,
   DashboardLevelSummary,
   DashboardMetric,
-} from '../../types/dashboard'
+} from './types'
 import { useDashboardData } from './hooks/useDashboardData'
 import './dashboard.css'
 
