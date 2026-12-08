@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   AlertCircle,
@@ -9,10 +9,17 @@ import {
   History,
   Search,
 } from 'lucide-react'
-import { searchLogs } from '../../api/api'
+import { recordSearchHistory, searchLogs } from '../../api/api'
 import AppBar from '../components/appbar'
 import Footer from '../components/footer'
-import type { LogSearchQuery, SearchLogRecord } from './types'
+import {
+  SEARCH_HISTORY_RERUN_KEY,
+  type LogSearchQuery,
+  type SearchHistoryQuery,
+  type SearchHistoryRerunHandoff,
+  type SearchLogRecord,
+  type SearchLogsResponse,
+} from './types'
 import './SearchLog.css'
 
 const RECENT_SEARCHES_KEY = 'logsight.recent-searches'
@@ -170,13 +177,79 @@ function getVisiblePages(currentPage: number, totalPages: number): Array<number 
   })
 }
 
+function isHistoryRerunHandoff(value: unknown): value is SearchHistoryRerunHandoff {
+  if (!value || typeof value !== 'object') return false
+  const handoff = value as Partial<SearchHistoryRerunHandoff>
+  return Boolean(
+    handoff.query
+    && typeof handoff.query.text === 'string'
+    && typeof handoff.query.level === 'string'
+    && typeof handoff.query.service === 'string'
+    && handoff.results
+    && typeof handoff.results.page === 'number'
+    && typeof handoff.results.size === 'number'
+    && typeof handoff.results.total === 'number'
+    && Array.isArray(handoff.results.results),
+  )
+}
+
+function toDateTimeInput(value?: string): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset())
+  return date.toISOString().slice(0, 16)
+}
+
+function readSearchHistoryHandoff(): SearchHistoryRerunHandoff | null {
+  const storedHandoff = window.sessionStorage.getItem(SEARCH_HISTORY_RERUN_KEY)
+  if (!storedHandoff) return null
+
+  try {
+    const parsed: unknown = JSON.parse(storedHandoff)
+    if (!isHistoryRerunHandoff(parsed)) {
+      throw new Error('The saved search result could not be restored.')
+    }
+    return parsed
+  } catch (error) {
+    console.warn('Could not restore a rerun search from history.', error)
+    return null
+  }
+}
+
+function getFiltersFromHistoryHandoff(handoff: SearchHistoryRerunHandoff): SearchFilters {
+  return {
+    text: handoff.query.text,
+    level: recentSearchLevels.has(handoff.query.level)
+      ? handoff.query.level as SearchFilters['level']
+      : 'all',
+    service: handoff.query.service,
+    from: toDateTimeInput(handoff.query.from),
+    to: toDateTimeInput(handoff.query.to),
+  }
+}
+
 function SearchLog() {
-  const [filters, setFilters] = useState<SearchFilters>(emptyFilters)
-  const [activeFilters, setActiveFilters] = useState<SearchFilters | null>(null)
-  const [activeQuery, setActiveQuery] = useState<LogSearchQuery | null>(null)
+  const [historyHandoff] = useState(readSearchHistoryHandoff)
+  const [filters, setFilters] = useState<SearchFilters>(() => (
+    historyHandoff ? getFiltersFromHistoryHandoff(historyHandoff) : emptyFilters
+  ))
+  const [activeFilters, setActiveFilters] = useState<SearchFilters | null>(() => (
+    historyHandoff ? getFiltersFromHistoryHandoff(historyHandoff) : null
+  ))
+  const [activeQuery, setActiveQuery] = useState<LogSearchQuery | null>(() => (
+    historyHandoff ? buildQuery(getFiltersFromHistoryHandoff(historyHandoff)) : null
+  ))
   const [recentSearches, setRecentSearches] = useState<RecentSearch[]>(readRecentSearches)
-  
+  const [rerunResults, setRerunResults] = useState<SearchLogsResponse | null>(
+    () => historyHandoff?.results ?? null,
+  )
+  const [historySaveError, setHistorySaveError] = useState('')
   const [formError, setFormError] = useState('')
+
+  useEffect(() => {
+    window.sessionStorage.removeItem(SEARCH_HISTORY_RERUN_KEY)
+  }, [])
 
   const servicesQuery = useQuery({
     queryKey: ['log-search-services'],
@@ -201,10 +274,23 @@ function SearchLog() {
         saveRecentSearches(next)
         return next
       })
+
+      const historyQuery: SearchHistoryQuery = {
+        text: request.filters.text.trim(),
+        level: request.filters.level,
+        service: request.filters.service,
+        from: request.query.from,
+        to: request.query.to,
+      }
+      void recordSearchHistory(historyQuery, result.total).then(() => {
+        setHistorySaveError('')
+      }).catch((error: unknown) => {
+        setHistorySaveError(`Search succeeded, but its history could not be saved: ${getErrorMessage(error)}`)
+      })
     },
   })
 
-  const results = searchMutation.data
+  const results = rerunResults ?? searchMutation.data
   const services = [...new Set([
     ...(servicesQuery.data?.services ?? []),
     ...(results?.services ?? []),
@@ -225,6 +311,8 @@ function SearchLog() {
     const query = buildQuery(searchFilters, page)
     setActiveFilters(searchFilters)
     setActiveQuery(query)
+    setHistorySaveError('')
+    setRerunResults(null)
     searchMutation.reset()
     searchMutation.mutate({ query, filters: searchFilters, recordHistory })
   }
@@ -245,6 +333,8 @@ function SearchLog() {
     setFilters(emptyFilters)
     setActiveFilters(null)
     setActiveQuery(null)
+    setRerunResults(null)
+    setHistorySaveError('')
     setFormError('')
     searchMutation.reset()
   }
@@ -266,6 +356,7 @@ function SearchLog() {
     if (!activeFilters || page < 1 || page > totalPages) return
     const query = buildQuery(activeFilters, page)
     setActiveQuery(query)
+    setRerunResults(null)
     searchMutation.reset()
     searchMutation.mutate({ query, filters: activeFilters, recordHistory: false })
   }
@@ -428,6 +519,13 @@ function SearchLog() {
             }}>
               Retry
             </button>
+          </div>
+        )}
+
+        {historySaveError && (
+          <div className="log-search-error-banner" role="alert">
+            <AlertCircle size={16} />
+            <span>{historySaveError}</span>
           </div>
         )}
 

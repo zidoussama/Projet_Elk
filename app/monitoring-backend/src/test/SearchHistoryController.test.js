@@ -4,6 +4,7 @@ const searchLogsMock = vi.spyOn(logSearchService, "searchLogs");
 const findOneAndUpdateMock = vi.spyOn(SearchHistory, "findOneAndUpdate");
 const findMock = vi.spyOn(SearchHistory, "find");
 const findOneMock = vi.spyOn(SearchHistory, "findOne");
+const countDocumentsMock = vi.spyOn(SearchHistory, "countDocuments");
 const deleteManyMock = vi.spyOn(SearchHistory, "deleteMany");
 const {
     createSearchHistory,
@@ -35,6 +36,7 @@ describe("search history controller", () => {
         findOneAndUpdateMock.mockReset().mockResolvedValue({});
         findMock.mockReset();
         findOneMock.mockReset();
+        countDocumentsMock.mockReset().mockResolvedValue(0);
         deleteManyMock.mockReset();
     });
 
@@ -100,25 +102,47 @@ describe("search history controller", () => {
         expect(findOneAndUpdateMock).not.toHaveBeenCalled();
     });
 
-    it("lists only the authenticated user's history with a bounded limit", async () => {
+    it("lists five history entries from the requested page for the authenticated user", async () => {
         const items = [{ _id: "history-1" }];
         const query = {
             select: vi.fn().mockReturnThis(),
             sort: vi.fn().mockReturnThis(),
+            skip: vi.fn().mockReturnThis(),
             limit: vi.fn().mockReturnThis(),
             lean: vi.fn().mockResolvedValue(items)
         };
+        countDocumentsMock.mockResolvedValue(12);
         findMock.mockReturnValue(query);
         const res = createResponse();
 
         await getSearchHistory({
             user: { id: "better-auth-user-123" },
-            query: { limit: "10" }
+            query: { page: "2" }
         }, res);
 
         expect(findMock).toHaveBeenCalledWith({ userId: "better-auth-user-123" });
-        expect(query.limit).toHaveBeenCalledWith(10);
-        expect(res.json).toHaveBeenCalledWith({ items, limit: 10 });
+        expect(countDocumentsMock).toHaveBeenCalledWith({ userId: "better-auth-user-123" });
+        expect(query.skip).toHaveBeenCalledWith(5);
+        expect(query.limit).toHaveBeenCalledWith(5);
+        expect(res.json).toHaveBeenCalledWith({
+            items,
+            page: 2,
+            limit: 5,
+            total: 12,
+            totalPages: 3
+        });
+    });
+
+    it("rejects a non-positive history page", async () => {
+        const res = createResponse();
+
+        await getSearchHistory({
+            user: { id: "better-auth-user-123" },
+            query: { page: "0" }
+        }, res);
+
+        expect(res.status).toHaveBeenCalledWith(400);
+        expect(countDocumentsMock).not.toHaveBeenCalled();
     });
 
     it("clears only the authenticated user's history", async () => {

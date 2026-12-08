@@ -2,6 +2,8 @@ const crypto = require("node:crypto");
 const SearchHistory = require("../Models/SearchHistory");
 const { searchLogs } = require("../services/logSearch");
 
+const SEARCH_HISTORY_PAGE_SIZE = 5;
+
 function badRequest(message) {
     const error = new Error(message);
     error.statusCode = 400;
@@ -137,18 +139,29 @@ exports.createSearchHistory = async (req, res) => {
 };
 
 exports.getSearchHistory = async (req, res) => {
-    const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-        return res.status(400).json({ error: "limit must be an integer between 1 and 100" });
+    const requestedPage = req.query.page === undefined ? 1 : Number(req.query.page);
+    if (!Number.isSafeInteger(requestedPage) || requestedPage < 1) {
+        return res.status(400).json({ error: "page must be a positive integer" });
     }
 
     try {
-        const items = await SearchHistory.find({ userId: req.user.id })
+        const filter = { userId: req.user.id };
+        const total = await SearchHistory.countDocuments(filter);
+        const totalPages = Math.ceil(total / SEARCH_HISTORY_PAGE_SIZE);
+        const page = totalPages === 0 ? 1 : Math.min(requestedPage, totalPages);
+        const items = await SearchHistory.find(filter)
             .select("-userId -queryKey -__v")
             .sort({ lastSearchedAt: -1, _id: -1 })
-            .limit(limit)
+            .skip((page - 1) * SEARCH_HISTORY_PAGE_SIZE)
+            .limit(SEARCH_HISTORY_PAGE_SIZE)
             .lean();
-        return res.status(200).json({ items, limit });
+        return res.status(200).json({
+            items,
+            page,
+            limit: SEARCH_HISTORY_PAGE_SIZE,
+            total,
+            totalPages
+        });
     } catch (error) {
         console.error("Error listing search history:", error.message);
         return res.status(500).json({ error: "Internal server error while listing search history" });

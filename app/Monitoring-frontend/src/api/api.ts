@@ -4,7 +4,13 @@ import type {
   DashboardEvolutionInterval,
   DashboardStatsResponse,
 } from '../pages/dashboard/types'
-import type { LogSearchQuery, SearchLogsResponse } from '../pages/SearchLogs/types'
+import type {
+  LogSearchQuery,
+  SearchHistoryItem,
+  SearchHistoryQuery,
+  SearchHistoryResponse,
+  SearchLogsResponse,
+} from '../pages/SearchLogs/types'
 import type {
   UploadedFileListResponse,
   UploadedFileListQuery,
@@ -92,5 +98,32 @@ export async function searchLogs(
   params: LogSearchQuery = {},
 ): Promise<SearchLogsResponse> {
   const { data } = await api.get<SearchLogsResponse>('/logs/search', { params })
+  return data
+}
+
+export async function recordSearchHistory(
+  query: SearchHistoryQuery,
+  totalResults: number,
+): Promise<SearchHistoryItem> {
+  const { data } = await api.post<{ item: SearchHistoryItem }>('/logs/search-history', {
+    query,
+    totalResults,
+  })
+  return data.item
+}
+
+export async function getSearchHistory(page = 1): Promise<SearchHistoryResponse> {
+  const { data } = await api.get<SearchHistoryResponse>('/logs/search-history', {
+    params: { page },
+  })
+  return data
+}
+
+export async function clearSearchHistory(): Promise<void> {
+  await api.delete('/logs/search-history')
+}
+
+export async function rerunSearchHistory(id: string): Promise<SearchLogsResponse> {
+  const { data } = await api.post<SearchLogsResponse>(`/logs/search-history/${id}/run`)
   return data
 }

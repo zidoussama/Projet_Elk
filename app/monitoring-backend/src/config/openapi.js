@@ -279,7 +279,7 @@ registry.registerPath({
     summary: "List recent searches for the authenticated user",
     request: {
         query: z.object({
-            limit: z.coerce.number().int().min(1).max(100).optional()
+            page: z.coerce.number().int().min(1).optional()
         })
     },
     responses: {
@@ -289,7 +289,7 @@ registry.registerPath({
                 "application/json": {
                     schema: {
                         type: "object",
-                        required: ["items", "limit"],
+                        required: ["items", "page", "limit", "total", "totalPages"],
                         properties: {
                             items: {
                                 type: "array",
@@ -315,14 +315,17 @@ registry.registerPath({
                                     }
                                 }
                             },
-                            limit: { type: "integer" }
+                            page: { type: "integer" },
+                            limit: { type: "integer", description: "Fixed page size of 5 entries" },
+                            total: { type: "integer" },
+                            totalPages: { type: "integer" }
                         }
                     }
                 }
             }
         },
         400: {
-            description: "Invalid history limit",
+            description: "Invalid history page",
             content: {
                 "application/json": {
                     schema: errorResponse
