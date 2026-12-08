@@ -585,6 +585,90 @@ registry.registerPath({
 
 registry.registerPath({
     method: "get",
+    path: "/api/logs/{id}/preview",
+    tags: ["Files"],
+    summary: "Preview the ten newest indexed log records in an uploaded file",
+    request: {
+        params: z.object({
+            id: z.string().regex(/^[a-f\d]{24}$/i)
+        })
+    },
+    responses: {
+        200: {
+            description: "File metadata and up to ten matching indexed log records",
+            content: {
+                "application/json": {
+                    schema: {
+                        type: "object",
+                        required: ["file", "total", "preview"],
+                        properties: {
+                            file: {
+                                type: "object",
+                                properties: {
+                                    id: { type: "string" },
+                                    filename: { type: "string" },
+                                    type: fileType,
+                                    size: { type: "integer" },
+                                    status: fileStatus,
+                                    uploadDate: { type: "string", format: "date-time" }
+                                }
+                            },
+                            total: {
+                                type: "integer",
+                                description: "Total number of indexed records for this file"
+                            },
+                            preview: {
+                                type: "array",
+                                maxItems: 10,
+                                items: {
+                                    type: "object",
+                                    properties: {
+                                        id: { type: "string" },
+                                        timestamp: { type: "string", format: "date-time", nullable: true },
+                                        level: { type: "string", nullable: true },
+                                        service: { type: "string", nullable: true },
+                                        message: { type: "string", nullable: true },
+                                        code: {
+                                            oneOf: [{ type: "string" }, { type: "number" }],
+                                            nullable: true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        400: {
+            description: "Invalid file id",
+            content: {
+                "application/json": {
+                    schema: errorResponse
+                }
+            }
+        },
+        404: {
+            description: "File not found",
+            content: {
+                "application/json": {
+                    schema: errorResponse
+                }
+            }
+        },
+        409: {
+            description: "File is not indexed yet",
+            content: {
+                "application/json": {
+                    schema: errorResponse
+                }
+            }
+        }
+    }
+});
+
+registry.registerPath({
+    method: "get",
     path: "/api/logs/{id}/status",
     tags: ["Files"],
     summary: "Get current upload status and Elasticsearch log count",

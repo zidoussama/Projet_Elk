@@ -1349,6 +1349,181 @@
         }
       }
     },
+    "/api/logs/{id}/preview": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Preview the ten newest indexed log records in an uploaded file",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$/i"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File metadata and up to ten matching indexed log records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "file",
+                    "total",
+                    "preview"
+                  ],
+                  "properties": {
+                    "file": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "filename": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "csv": "csv",
+                              "json": "json",
+                              "txt": "txt"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "csv": "csv",
+                            "json": "json",
+                            "txt": "txt"
+                          },
+                          "options": [
+                            "csv",
+                            "json",
+                            "txt"
+                          ]
+                        },
+                        "size": {
+                          "type": "integer"
+                        },
+                        "status": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "validated": "validated",
+                              "ingesting": "ingesting",
+                              "indexed": "indexed",
+                              "failed": "failed"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "validated": "validated",
+                            "ingesting": "ingesting",
+                            "indexed": "indexed",
+                            "failed": "failed"
+                          },
+                          "options": [
+                            "validated",
+                            "ingesting",
+                            "indexed",
+                            "failed"
+                          ]
+                        },
+                        "uploadDate": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "Total number of indexed records for this file"
+                    },
+                    "preview": {
+                      "type": "array",
+                      "maxItems": 10,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "timestamp": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "level": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "service": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "message": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "code": {
+                            "oneOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ],
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid file id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "File not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "File is not indexed yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/logs/{id}/status": {
       "get": {
         "tags": [
