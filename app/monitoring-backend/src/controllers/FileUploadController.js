@@ -14,6 +14,10 @@ exports.uploadFile = async (req, res) => {
             throw new Error("Uploaded file or buffer is missing");
         }
 
+        if (typeof req.user?.id !== "string" || !req.user.id) {
+            return res.status(401).json({ error: "Authentication required" });
+        }
+
         console.log("[UPLOAD] File:", file.originalname);
         console.log("[UPLOAD] Buffer size:", file.buffer.length);
 
@@ -31,7 +35,8 @@ exports.uploadFile = async (req, res) => {
             status: "validated",
             uploadId: `u_${new Date().toISOString().slice(0, 10).replace(/-/g, "")}_${new mongoose.Types.ObjectId().toString().slice(-8)}`,
             sourceFormat: type,
-            ingestionType: "logstash"
+            ingestionType: "logstash",
+            uploadedBy: req.user.id
         });
 
         console.log("[UPLOAD] Step 3: Saving to MongoDB");

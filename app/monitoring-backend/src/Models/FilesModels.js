@@ -49,6 +49,11 @@ const fileSchema = new mongoose.Schema({
     indexingError: {
         type: String
     },
+    uploadedBy: {
+        type: String,
+        required: true,
+        index: true
+    },
     uploadDate: { type: Date, default: Date.now }
 });
 
