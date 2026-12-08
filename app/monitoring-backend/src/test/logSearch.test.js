@@ -5,7 +5,7 @@ const {
     buildSort,
     searchLogs,
     logsToCsv
-} = require("./logSearch");
+} = require("../services/logSearch");
 const elasticClient = require("../config/elasticsearch");
 
 describe("log search", () => {

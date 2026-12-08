@@ -1,4 +1,4 @@
-const { buildFilePreview } = require("./FilePreviewController");
+const { buildFilePreview } = require("../controllers/FilePreviewController");
 
 describe("file preview", () => {
     it("returns at most 10 preview lines and validation success", () => {

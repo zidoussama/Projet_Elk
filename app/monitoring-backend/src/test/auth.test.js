@@ -1,5 +1,5 @@
 const nodemailer = require("nodemailer");
-const { ensureUserRoles, sendResetPasswordEmail } = require("./auth");
+const { ensureUserRoles, sendResetPasswordEmail } = require("../Auth/auth");
 
 describe("ensureUserRoles", () => {
     it("migrates existing roles and assigns DevOps to users without a role", async () => {

@@ -3,7 +3,7 @@ const {
     buildLevelCountQuery,
     formatUtcHour,
     normalizeLevelBuckets
-} = require("./dashboardStats");
+} = require("../services/dashboardStats");
 
 describe("dashboard statistics helpers", () => {
     it("formats an hourly bucket as an ISO UTC hour", () => {

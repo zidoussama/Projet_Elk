@@ -10,6 +10,7 @@ const { connectRedis } = require("./config/redis");
 const fileRoutes = require("./routes/fileRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
 const searchRoutes = require("./routes/searchRoutes");
+const searchHistoryRoutes = require("./routes/searchHistoryRoutes");
 const statusRoutes = require("./routes/statusRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
 const healthRoutes = require("./routes/health");
@@ -90,6 +91,7 @@ async function startServer() {
         app.use("/api/logs", fileRoutes);
         app.use("/api/logs", uploadRoutes);
         app.use("/api/logs", searchRoutes);
+        app.use("/api/logs/search-history", searchHistoryRoutes);
         app.use("/api/logs", statusRoutes);
         app.use("/api/dashboard", dashboardRoutes);
         app.use("/health", healthRoutes);

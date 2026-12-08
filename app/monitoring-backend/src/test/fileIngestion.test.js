@@ -9,7 +9,7 @@ const {
     parseCsvRows,
     getLogstashFileSize,
     reconcileLogstashUploads
-} = require("./fileIngestion");
+} = require("../services/fileIngestion");
 
 function createFile(type, content) {
     return {

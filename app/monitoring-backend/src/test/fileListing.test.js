@@ -1,4 +1,4 @@
-const { parseFileListQuery } = require("./fileListing");
+const { parseFileListQuery } = require("../services/fileListing");
 
 describe("file listing query", () => {
     it("uses safe defaults and sorts newest uploads first", () => {

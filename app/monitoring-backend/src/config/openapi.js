@@ -52,6 +52,30 @@ const errorResponse = registry.register(
     })
 );
 
+const logSearchResponse = {
+    type: "object",
+    required: ["page", "size", "total", "results", "services"],
+    properties: {
+        page: { type: "integer", example: 1 },
+        size: { type: "integer", example: 20 },
+        total: { type: "integer", example: 120 },
+        results: { type: "array", items: { type: "object" } },
+        services: {
+            type: "array",
+            items: { type: "string" },
+            description: "Service names available for filtering"
+        }
+    }
+};
+
+const searchCriteria = z.object({
+    text: z.string().max(500).optional(),
+    level: z.string().optional(),
+    service: z.string().optional(),
+    from: z.string().datetime().optional(),
+    to: z.string().datetime().optional()
+});
+
 const healthResponse = registry.register(
     "HealthResponse",
     z.object({
@@ -93,7 +117,7 @@ registry.registerPath({
 registry.registerPath({
     method: "post",
     path: "/api/logs/preview",
-    tags: ["Logs"],
+    tags: ["Upload"],
     summary: "Validate a log file and return an up-to-10-line preview",
     request: {
         body: {
@@ -156,7 +180,7 @@ registry.registerPath({
 registry.registerPath({
     method: "post",
     path: "/api/logs/upload",
-    tags: ["Logs"],
+    tags: ["Upload"],
     summary: "Upload and ingest a log file",
     request: {
         body: {
@@ -201,7 +225,7 @@ registry.registerPath({
 registry.registerPath({
     method: "get",
     path: "/api/logs/search",
-    tags: ["Logs"],
+    tags: ["Search"],
     summary: "Search logs with text, level, service, date range, sorting and pagination",
     request: {
         query: z.object({
@@ -250,8 +274,159 @@ registry.registerPath({
 
 registry.registerPath({
     method: "get",
+    path: "/api/logs/search-history",
+    tags: ["History"],
+    summary: "List recent searches for the authenticated user",
+    request: {
+        query: z.object({
+            limit: z.coerce.number().int().min(1).max(100).optional()
+        })
+    },
+    responses: {
+        200: {
+            description: "Recent search history",
+            content: {
+                "application/json": {
+                    schema: {
+                        type: "object",
+                        required: ["items", "limit"],
+                        properties: {
+                            items: {
+                                type: "array",
+                                items: {
+                                    type: "object",
+                                    required: ["_id", "query", "totalResults", "lastSearchedAt"],
+                                    properties: {
+                                        _id: { type: "string" },
+                                        query: {
+                                            type: "object",
+                                            properties: {
+                                                text: { type: "string" },
+                                                level: { type: "string" },
+                                                service: { type: "string" },
+                                                from: { type: "string", format: "date-time" },
+                                                to: { type: "string", format: "date-time" }
+                                            }
+                                        },
+                                        totalResults: { type: "integer" },
+                                        lastSearchedAt: { type: "string", format: "date-time" },
+                                        createdAt: { type: "string", format: "date-time" },
+                                        updatedAt: { type: "string", format: "date-time" }
+                                    }
+                                }
+                            },
+                            limit: { type: "integer" }
+                        }
+                    }
+                }
+            }
+        },
+        400: {
+            description: "Invalid history limit",
+            content: {
+                "application/json": {
+                    schema: errorResponse
+                }
+            }
+        }
+    }
+});
+
+registry.registerPath({
+    method: "post",
+    path: "/api/logs/search-history",
+    tags: ["History"],
+    summary: "Save a completed search to the authenticated user's history",
+    request: {
+        body: {
+            required: true,
+            content: {
+                "application/json": {
+                    schema: z.object({
+                        query: searchCriteria,
+                        totalResults: z.number().int().nonnegative()
+                    })
+                }
+            }
+        }
+    },
+    responses: {
+        200: {
+            description: "Search history entry created or updated",
+            content: {
+                "application/json": {
+                    schema: {
+                        type: "object",
+                        required: ["item"],
+                        properties: {
+                            item: { type: "object" }
+                        }
+                    }
+                }
+            }
+        },
+        400: {
+            description: "Invalid search history entry",
+            content: {
+                "application/json": {
+                    schema: errorResponse
+                }
+            }
+        }
+    }
+});
+
+registry.registerPath({
+    method: "delete",
+    path: "/api/logs/search-history",
+    tags: ["History"],
+    summary: "Clear search history for the authenticated user",
+    responses: {
+        200: {
+            description: "The user's search history was cleared",
+            content: {
+                "application/json": {
+                    schema: z.object({ deletedCount: z.number().int() })
+                }
+            }
+        }
+    }
+});
+
+registry.registerPath({
+    method: "post",
+    path: "/api/logs/search-history/{id}/run",
+    tags: ["History"],
+    summary: "Rerun an owned saved search and refresh its history entry",
+    request: {
+        params: z.object({
+            id: z.string().regex(/^[a-f\d]{24}$/i)
+        })
+    },
+    responses: {
+        200: {
+            description: "Paginated matching logs",
+            content: {
+                "application/json": {
+                    schema: logSearchResponse
+                }
+            }
+        },
+        404: {
+            description: "Search history entry not found for the authenticated user",
+            content: {
+                "application/json": {
+                    schema: errorResponse
+                }
+            }
+        }
+    }
+});
+
+registry.registerPath({
+    method: "get",
     path: "/api/logs/search/export",
-    tags: ["Logs"],
+    tags: ["Search"],
     summary: "Export matching logs as CSV",
     request: {
         query: z.object({
@@ -351,7 +526,7 @@ registry.registerPath({
 registry.registerPath({
     method: "get",
     path: "/api/logs",
-    tags: ["Logs"],
+    tags: ["Files"],
     summary: "List uploaded files with server-side filtering and pagination",
     request: {
         query: z.object({
@@ -411,7 +586,7 @@ registry.registerPath({
 registry.registerPath({
     method: "get",
     path: "/api/logs/{id}/status",
-    tags: ["Logs"],
+    tags: ["Files"],
     summary: "Get current upload status and Elasticsearch log count",
     request: {
         params: z.object({
@@ -444,7 +619,7 @@ registry.registerPath({
 registry.registerPath({
     method: "get",
     path: "/api/logs/{id}/download",
-    tags: ["Logs"],
+    tags: ["Files"],
     summary: "Download a stored file",
     request: {
         params: z.object({
@@ -475,7 +650,7 @@ registry.registerPath({
 registry.registerPath({
     method: "delete",
     path: "/api/logs/{id}",
-    tags: ["Logs"],
+    tags: ["Files"],
     summary: "Delete a stored file",
     request: {
         params: z.object({
@@ -537,8 +712,24 @@ function createOpenApiDocument() {
                 description: "Backend and dependency health checks"
             },
             {
-                name: "Logs",
-                description: "Log file upload, validation, storage and download"
+                name: "Dashboard",
+                description: "Dashboard statistics and log summaries"
+            },
+            {
+                name: "Search",
+                description: "Search, filter and export logs"
+            },
+            {
+                name: "Upload",
+                description: "Validate, upload and ingest log files"
+            },
+            {
+                name: "History",
+                description: "Save, review and rerun user search history"
+            },
+            {
+                name: "Files",
+                description: "List, inspect, download and delete uploaded files"
             }
         ]
     });

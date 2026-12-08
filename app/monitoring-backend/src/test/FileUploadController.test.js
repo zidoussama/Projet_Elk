@@ -1,7 +1,7 @@
 const { File } = require("../Models/FilesModels");
 const fileIngestion = require("../services/fileIngestion");
 const processUploadedFile = vi.spyOn(fileIngestion, "processUploadedFile");
-const { uploadFile } = require("./FileUploadController");
+const { uploadFile } = require("../controllers/FileUploadController");
 
 describe("file upload ownership", () => {
     beforeEach(() => {

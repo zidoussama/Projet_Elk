@@ -1,4 +1,4 @@
-const { add } = require("./math");
+const { add } = require("../utils/math");
 
 describe("Math utilities", () => {
   it("should add two numbers", () => {

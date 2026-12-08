@@ -1,4 +1,4 @@
-const authenticate = require("./AuthMiddleware");
+const authenticate = require("../middleware/AuthMiddleware");
 
 describe("authentication middleware", () => {
     function createRequest(session) {

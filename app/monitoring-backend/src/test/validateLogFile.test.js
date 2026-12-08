@@ -1,7 +1,7 @@
 const {
     validateLogFile,
     parseCsvRows
-} = require("./validateLogFile");
+} = require("../middleware/validateLogFile");
 
 function createResponse() {
     return {

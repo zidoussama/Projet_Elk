@@ -17,8 +17,24 @@
       "description": "Backend and dependency health checks"
     },
     {
-      "name": "Logs",
-      "description": "Log file upload, validation, storage and download"
+      "name": "Dashboard",
+      "description": "Dashboard statistics and log summaries"
+    },
+    {
+      "name": "Search",
+      "description": "Search, filter and export logs"
+    },
+    {
+      "name": "Upload",
+      "description": "Validate, upload and ingest log files"
+    },
+    {
+      "name": "History",
+      "description": "Save, review and rerun user search history"
+    },
+    {
+      "name": "Files",
+      "description": "List, inspect, download and delete uploaded files"
     }
   ],
   "components": {
@@ -229,7 +245,7 @@
     "/api/logs/preview": {
       "post": {
         "tags": [
-          "Logs"
+          "Upload"
         ],
         "summary": "Validate a log file and return an up-to-10-line preview",
         "requestBody": {
@@ -340,7 +356,7 @@
     "/api/logs/upload": {
       "post": {
         "tags": [
-          "Logs"
+          "Upload"
         ],
         "summary": "Upload and ingest a log file",
         "requestBody": {
@@ -390,7 +406,7 @@
     "/api/logs/search": {
       "get": {
         "tags": [
-          "Logs"
+          "Search"
         ],
         "summary": "Search logs with text, level, service, date range, sorting and pagination",
         "parameters": [
@@ -517,10 +533,295 @@
         }
       }
     },
+    "/api/logs/search-history": {
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "summary": "List recent searches for the authenticated user",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recent search history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "limit"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "_id",
+                          "query",
+                          "totalResults",
+                          "lastSearchedAt"
+                        ],
+                        "properties": {
+                          "_id": {
+                            "type": "string"
+                          },
+                          "query": {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string"
+                              },
+                              "level": {
+                                "type": "string"
+                              },
+                              "service": {
+                                "type": "string"
+                              },
+                              "from": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "to": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            }
+                          },
+                          "totalResults": {
+                            "type": "integer"
+                          },
+                          "lastSearchedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "limit": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid history limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "History"
+        ],
+        "summary": "Save a completed search to the authenticated user's history",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "level": {
+                        "type": "string"
+                      },
+                      "service": {
+                        "type": "string"
+                      },
+                      "from": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "to": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  },
+                  "totalResults": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "query",
+                  "totalResults"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search history entry created or updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "item"
+                  ],
+                  "properties": {
+                    "item": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid search history entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "History"
+        ],
+        "summary": "Clear search history for the authenticated user",
+        "responses": {
+          "200": {
+            "description": "The user's search history was cleared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deletedCount": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "deletedCount"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/logs/search-history/{id}/run": {
+      "post": {
+        "tags": [
+          "History"
+        ],
+        "summary": "Rerun an owned saved search and refresh its history entry",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$/i"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated matching logs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "page",
+                    "size",
+                    "total",
+                    "results",
+                    "services"
+                  ],
+                  "properties": {
+                    "page": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "size": {
+                      "type": "integer",
+                      "example": 20
+                    },
+                    "total": {
+                      "type": "integer",
+                      "example": 120
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "services": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Service names available for filtering"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Search history entry not found for the authenticated user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/logs/search/export": {
       "get": {
         "tags": [
-          "Logs"
+          "Search"
         ],
         "summary": "Export matching logs as CSV",
         "parameters": [
@@ -704,7 +1005,7 @@
     "/api/logs": {
       "get": {
         "tags": [
-          "Logs"
+          "Files"
         ],
         "summary": "List uploaded files with server-side filtering and pagination",
         "parameters": [
@@ -1051,7 +1352,7 @@
     "/api/logs/{id}/status": {
       "get": {
         "tags": [
-          "Logs"
+          "Files"
         ],
         "summary": "Get current upload status and Elasticsearch log count",
         "parameters": [
@@ -1092,7 +1393,7 @@
     "/api/logs/{id}/download": {
       "get": {
         "tags": [
-          "Logs"
+          "Files"
         ],
         "summary": "Download a stored file",
         "parameters": [
@@ -1146,7 +1447,7 @@
     "/api/logs/{id}": {
       "delete": {
         "tags": [
-          "Logs"
+          "Files"
         ],
         "summary": "Delete a stored file",
         "parameters": [

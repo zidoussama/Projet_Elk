@@ -7,7 +7,7 @@ module.exports = defineConfig({
     env: {
       ELASTICSEARCH_NODE: "http://localhost:9200"
     },
-    include: ["src/**/*.test.js"],
+    include: ["src/test/**/*.test.js"],
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],

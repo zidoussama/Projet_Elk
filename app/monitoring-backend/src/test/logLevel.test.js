@@ -2,7 +2,7 @@ const {
     getLogLevelVariants,
     normalizeLogLevel,
     normalizeLogRecord
-} = require("./logLevel");
+} = require("../utils/logLevel");
 
 describe("log level normalization", () => {
     it.each([
