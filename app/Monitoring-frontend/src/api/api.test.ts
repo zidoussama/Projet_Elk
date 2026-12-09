@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import api from './axios'
 import {
   clearSearchHistory,
+  getStoredFilePreview,
   getSearchHistory,
   recordSearchHistory,
   rerunSearchHistory,
@@ -57,6 +58,32 @@ describe('Search History API', () => {
     expect(api.get).toHaveBeenCalledWith('/logs/search-history', {
       params: { page: 2 },
     })
+  })
+
+  it('loads the indexed preview for a selected uploaded file', async () => {
+    const preview = {
+      file: {
+        id: 'file-id',
+        filename: 'checkout.csv',
+        type: 'csv',
+        size: 2048,
+        status: 'indexed',
+        uploadDate: '2025-01-02T00:00:00.000Z',
+      },
+      total: 1,
+      preview: [{
+        id: 'log-id',
+        timestamp: '2025-01-02T00:00:00.000Z',
+        level: 'ERROR',
+        service: 'payments',
+        message: 'Gateway timeout',
+        code: 504,
+      }],
+    }
+    vi.mocked(api.get).mockResolvedValueOnce({ data: preview } as never)
+
+    await expect(getStoredFilePreview('file-id')).resolves.toEqual(preview)
+    expect(api.get).toHaveBeenCalledWith('/logs/file-id/preview')
   })
 
   it('clears the signed-in user history', async () => {

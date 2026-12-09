@@ -12,6 +12,7 @@ import type {
   SearchLogsResponse,
 } from '../pages/SearchLogs/types'
 import type {
+  StoredFilePreview,
   UploadedFileListResponse,
   UploadedFileListQuery,
 } from '../pages/files/types'
@@ -44,6 +45,11 @@ export async function getUploadedFiles(
   params: UploadedFileListQuery = {},
 ): Promise<UploadedFileListResponse> {
   const { data } = await api.get<UploadedFileListResponse>('/logs', { params })
+  return data
+}
+
+export async function getStoredFilePreview(id: string): Promise<StoredFilePreview> {
+  const { data } = await api.get<StoredFilePreview>(`/logs/${id}/preview`)
   return data
 }
 

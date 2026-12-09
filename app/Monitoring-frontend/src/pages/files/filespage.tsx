@@ -9,6 +9,7 @@ import {
   ChevronRight,
   ChevronsUpDown,
   Download,
+  Eye,
   Filter,
   Folder,
   MoreHorizontal,
@@ -19,6 +20,7 @@ import {
 import { deleteUploadedFile, downloadUploadedFile, getUploadedFiles } from '../../api/api'
 import AppBar from '../components/appbar'
 import Footer from '../components/footer'
+import Perview from './Perview'
 import type { UploadedFile } from './types'
 import './filespage.css'
 
@@ -73,6 +75,7 @@ function FilesPage() {
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc')
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [actionError, setActionError] = useState('')
+  const [previewFile, setPreviewFile] = useState<UploadedFile | null>(null)
 
   useEffect(() => {
     const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 300)
@@ -168,6 +171,11 @@ function FilesPage() {
 
   function handleDownload(file: UploadedFile) {
     downloadMutation.mutate(file)
+  }
+
+  function handlePreview(file: UploadedFile) {
+    setOpenMenuId(null)
+    setPreviewFile(file)
   }
 
   const from = totalFiles === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1
@@ -327,7 +335,15 @@ function FilesPage() {
                       <div className="files-name-cell">
                         <span className="files-icon-box"><Folder size={17} /></span>
                         <span className="files-name-copy">
-                          <strong title={file.filename}>{file.filename}</strong>
+                          <button
+                            type="button"
+                            className="files-preview-trigger"
+                            title={`Preview ${file.filename}`}
+                            onClick={() => handlePreview(file)}
+                          >
+                            <Eye size={13} aria-hidden="true" />
+                            {file.filename}
+                          </button>
                           <small>{getFileTypeLabel(file.type)}</small>
                         </span>
                       </div>
@@ -414,6 +430,9 @@ function FilesPage() {
       </main>
 
       <Footer />
+      {previewFile && (
+        <Perview file={previewFile} onClose={() => setPreviewFile(null)} />
+      )}
     </div>
   )
 }

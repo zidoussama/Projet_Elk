@@ -11,6 +11,26 @@ export interface UploadedFile {
   uploadDate: string
 }
 
+export interface StoredFilePreview {
+  file: {
+    id: string
+    filename: string
+    type: LogFileFormat
+    size: number
+    status: UploadedFile['status']
+    uploadDate: string
+  }
+  total: number
+  preview: Array<{
+    id: string
+    timestamp: string | null
+    level: string | null
+    service: string | null
+    message: string | null
+    code: string | number | null
+  }>
+}
+
 export interface UploadedFileListResponse {
   count: number
   total: number

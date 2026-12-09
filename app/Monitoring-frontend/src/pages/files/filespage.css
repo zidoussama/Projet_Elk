@@ -374,6 +374,42 @@
   text-overflow: ellipsis;
 }
 
+.files-preview-trigger {
+  max-width: min(32vw, 390px);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #43546b;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.files-preview-trigger svg {
+  flex: 0 0 auto;
+  color: #7890a9;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.files-preview-trigger:hover,
+.files-preview-trigger:focus-visible {
+  color: #245c91;
+}
+
+.files-preview-trigger:hover svg,
+.files-preview-trigger:focus-visible svg {
+  opacity: 1;
+}
+
 .files-name-copy small {
   color: #8b97a5;
   font-size: 9px;
