@@ -1876,6 +1876,130 @@
         }
       }
     },
+    "/api/notifications/settings": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Get the authenticated user's in-app notification settings",
+        "responses": {
+          "200": {
+            "description": "Notification settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "settings"
+                  ],
+                  "properties": {
+                    "settings": {
+                      "type": "object",
+                      "required": [
+                        "criticalServiceAlerts",
+                        "weeklyActivityDigest",
+                        "securityActivity"
+                      ],
+                      "properties": {
+                        "criticalServiceAlerts": {
+                          "type": "boolean",
+                          "default": true
+                        },
+                        "weeklyActivityDigest": {
+                          "type": "boolean",
+                          "default": true
+                        },
+                        "securityActivity": {
+                          "type": "boolean",
+                          "default": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Update the authenticated user's in-app notification settings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "criticalServiceAlerts": {
+                    "type": "boolean"
+                  },
+                  "weeklyActivityDigest": {
+                    "type": "boolean"
+                  },
+                  "securityActivity": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated notification settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "settings"
+                  ],
+                  "properties": {
+                    "settings": {
+                      "type": "object",
+                      "required": [
+                        "criticalServiceAlerts",
+                        "weeklyActivityDigest",
+                        "securityActivity"
+                      ],
+                      "properties": {
+                        "criticalServiceAlerts": {
+                          "type": "boolean",
+                          "default": true
+                        },
+                        "weeklyActivityDigest": {
+                          "type": "boolean",
+                          "default": true
+                        },
+                        "securityActivity": {
+                          "type": "boolean",
+                          "default": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid notification settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notifications": {
       "get": {
         "tags": [
@@ -1953,6 +2077,7 @@
                             "enum": [
                               "IMPORT_COMPLETED",
                               "IMPORT_FAILED",
+                              "WEEKLY_ACTIVITY_DIGEST",
                               "CRITICAL_LOG",
                               "SYSTEM_DOWN",
                               "SYSTEM_RECOVERED",
@@ -2140,6 +2265,7 @@
                           "enum": [
                             "IMPORT_COMPLETED",
                             "IMPORT_FAILED",
+                            "WEEKLY_ACTIVITY_DIGEST",
                             "CRITICAL_LOG",
                             "SYSTEM_DOWN",
                             "SYSTEM_RECOVERED",

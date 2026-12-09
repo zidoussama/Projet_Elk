@@ -12,11 +12,8 @@ import type { AuthSession } from '../../../api/account'
 import AppBar from '../../components/appbar'
 import Footer from '../../components/footer'
 import SettingsSidebar from '../../components/SidBare'
-import type { SettingsSection } from '../../components/SidBare'
 import '../PersonalInfo/PIpage.css'
 import './SessionPage.css'
-
-const disabledSections: SettingsSection[] = ['notifications']
 
 type DeviceInfo = {
   label: string
@@ -150,10 +147,10 @@ export default function SessionPage() {
             userRole={formatAccountRole(account?.role)}
             userImage={account?.image}
             activeSection="active-sessions"
-            disabledSections={disabledSections}
             onSectionChange={(section) => {
               if (section === 'personal-information') window.location.hash = '#settings'
               if (section === 'password-security') window.location.hash = '#password-security'
+              if (section === 'notifications') window.location.hash = '#notification-settings'
             }}
           />
 

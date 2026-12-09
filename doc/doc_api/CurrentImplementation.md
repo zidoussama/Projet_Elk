@@ -98,10 +98,11 @@ current page does not provide a clear-history control.
 ## Notifications
 
 Notification records are stored in MongoDB and scoped to the Better Auth user.
-The API supports listing, unread counts, marking one/all read, and deletion.
-Socket.IO authenticates the Better Auth cookie and sends events to a private
-user room. The frontend notification center displays the unread badge and
-supports read/delete actions.
+The API supports listing, unread counts, marking one/all read, deletion, and
+per-user live-push settings. Socket.IO authenticates the Better Auth cookie and
+sends events to a private user room. A disabled settings category still saves
+notifications to MongoDB but suppresses its `notification:new` event; the
+notification center can still load those saved items.
 
 Currently connected event producers create in-app notifications for successful
 password changes and successful TOTP enable/disable transitions. The model

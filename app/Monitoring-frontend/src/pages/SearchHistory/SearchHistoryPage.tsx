@@ -144,7 +144,7 @@ function SearchHistoryPage() {
 
   return (
     <div className="search-history-page">
-      <AppBar />
+      <AppBar activeItem='History'/>
       <main className="search-history-main">
         <div className="search-history-breadcrumb">
           <span>LogSight</span>

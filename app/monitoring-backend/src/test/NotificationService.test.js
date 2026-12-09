@@ -1,4 +1,5 @@
 const { Notification } = require("../Models/Notification");
+const { NotificationSettings } = require("../Models/NotificationSettings");
 const notificationSocket = require("../sockets/notificationSocket");
 const emitToUserMock = vi.spyOn(notificationSocket, "emitToUser");
 const notificationService = require("../services/notificationService");
@@ -9,6 +10,8 @@ const createMock = vi.spyOn(Notification, "create");
 const findOneAndUpdateMock = vi.spyOn(Notification, "findOneAndUpdate");
 const updateManyMock = vi.spyOn(Notification, "updateMany");
 const findOneAndDeleteMock = vi.spyOn(Notification, "findOneAndDelete");
+const findSettingsMock = vi.spyOn(NotificationSettings, "findOne");
+const upsertSettingsMock = vi.spyOn(NotificationSettings, "findOneAndUpdate");
 
 describe("notification service", () => {
     beforeEach(() => {
@@ -19,6 +22,8 @@ describe("notification service", () => {
         findOneAndUpdateMock.mockReset();
         updateManyMock.mockReset();
         findOneAndDeleteMock.mockReset();
+        findSettingsMock.mockReset();
+        upsertSettingsMock.mockReset();
     });
 
     it("lists recent notifications using the authenticated user's ownership filter", async () => {
@@ -79,6 +84,99 @@ describe("notification service", () => {
             "notification:new",
             result
         );
+    });
+
+    it("stores notifications but skips live delivery when the recipient disabled that category", async () => {
+        createMock.mockResolvedValue({
+            userId: "user-1",
+            type: "PASSWORD_CHANGED",
+            toObject: () => ({ _id: "notification-2", userId: "user-1", type: "PASSWORD_CHANGED" })
+        });
+        findSettingsMock.mockReturnValue({
+            lean: vi.fn().mockResolvedValue({ securityActivity: false })
+        });
+
+        const result = await notificationService.createNotification({
+            userId: "user-1",
+            type: "PASSWORD_CHANGED",
+            title: "Password changed"
+        });
+
+        expect(createMock).toHaveBeenCalledWith(expect.objectContaining({
+            userId: "user-1",
+            type: "PASSWORD_CHANGED"
+        }));
+        expect(result).toEqual({
+            _id: "notification-2",
+            type: "PASSWORD_CHANGED"
+        });
+        expect(emitToUserMock).not.toHaveBeenCalled();
+    });
+
+    it("delivers newly created notifications when the recipient enables that category", async () => {
+        createMock.mockResolvedValue({
+            userId: "user-1",
+            type: "PASSWORD_CHANGED",
+            toObject: () => ({ _id: "notification-3", userId: "user-1", type: "PASSWORD_CHANGED" })
+        });
+        findSettingsMock.mockReturnValue({
+            lean: vi.fn().mockResolvedValue({ securityActivity: true })
+        });
+
+        const result = await notificationService.createNotification({
+            userId: "user-1",
+            type: "PASSWORD_CHANGED",
+            title: "Password changed"
+        });
+
+        expect(emitToUserMock).toHaveBeenCalledWith(
+            "user-1",
+            "notification:new",
+            result
+        );
+    });
+
+    it("suppresses weekly digest delivery when its preference is disabled", async () => {
+        createMock.mockResolvedValue({
+            userId: "user-1",
+            type: "WEEKLY_ACTIVITY_DIGEST",
+            toObject: () => ({ _id: "notification-4", userId: "user-1" })
+        });
+        findSettingsMock.mockReturnValue({
+            lean: vi.fn().mockResolvedValue({ weeklyActivityDigest: false })
+        });
+
+        await notificationService.createNotification({
+            userId: "user-1",
+            type: "WEEKLY_ACTIVITY_DIGEST",
+            title: "Weekly activity digest"
+        });
+
+        expect(createMock).toHaveBeenCalled();
+        expect(emitToUserMock).not.toHaveBeenCalled();
+    });
+
+    it("creates default settings for the authenticated user and updates only provided fields", async () => {
+        const settings = {
+            criticalServiceAlerts: true,
+            weeklyActivityDigest: true,
+            securityActivity: true
+        };
+        upsertSettingsMock.mockReturnValue({
+            lean: vi.fn().mockResolvedValue(settings)
+        });
+
+        const result = await notificationService.updateNotificationSettings(
+            "user-1",
+            { weeklyActivityDigest: false }
+        );
+
+        expect(upsertSettingsMock).toHaveBeenCalledWith(
+            { userId: "user-1" },
+            { $set: { weeklyActivityDigest: false }, $setOnInsert: { userId: "user-1" } },
+            { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+        );
+        expect(result).toEqual(settings);
     });
 
     it("scopes read, read-all, and delete operations to the recipient", async () => {

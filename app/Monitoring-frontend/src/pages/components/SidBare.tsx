@@ -18,7 +18,7 @@ const sections = [
   {
     id: 'notifications',
     label: 'Notifications',
-    description: 'Alerts and email preferences',
+    description: 'In-app alert preferences',
     icon: Bell,
   },
   {

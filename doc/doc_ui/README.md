@@ -30,6 +30,7 @@ sélectionner ses écrans dans `App.tsx`; elle n’utilise pas React Router.
 | `#kibana` | Dashboard Kibana intégré |
 | `#settings` | Informations personnelles |
 | `#password-security` | Mot de passe et sécurité 2FA |
+| `#notification-settings` | Préférences des alertes en temps réel |
 | `#sessions` | Sessions actives |
 
 Les routes applicatives ne sont affichées que si le navigateur a le cookie

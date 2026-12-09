@@ -28,6 +28,7 @@ const NotificationSchema = new mongoose.Schema(
             enum: [
                 "IMPORT_COMPLETED",
                 "IMPORT_FAILED",
+                "WEEKLY_ACTIVITY_DIGEST",
                 "CRITICAL_LOG",
                 "SYSTEM_DOWN",
                 "SYSTEM_RECOVERED",

@@ -31,6 +31,7 @@ par ces écrans.
 | `#kibana` | Dashboard Kibana intégré |
 | `#settings` | Paramètres des informations personnelles |
 | `#password-security` | Paramètres du mot de passe et de la 2FA |
+| `#notification-settings` | Préférences des alertes en temps réel |
 | `#sessions` | Gestion des sessions |
 
 Si le marqueur client `sessionActive` est absent, l’application rend l’écran de
@@ -47,7 +48,7 @@ pris en charge et aboutit à la page 404.
 | `src/App.tsx` | Composant racine; sélection des écrans par hash |
 | `src/api/axios.ts` | Instance Axios commune et options HTTP |
 | `src/api/api.ts` | Fonctions de lecture des statistiques, fichiers, recherche et historique |
-| `src/api/notifications.ts` | Fonctions HTTP du centre de notifications |
+| `src/api/notifications.ts` | Fonctions HTTP du centre et des préférences de notifications |
 | `src/api/notificationSocket.ts` | Connexion Socket.IO du navigateur |
 | `src/pages/dashboard/dashboard.tsx` | Écran principal de supervision |
 | `src/pages/SearchLogs/SearchLog.tsx` | Filtres, résultats et historique récent local |
@@ -62,7 +63,8 @@ pris en charge et aboutit à la page 404.
 | `src/pages/auth/2FAPage.tsx` | Dialogue de vérification TOTP au login |
 | `src/pages/auth/ForgetPassword.tsx` | Dialogue de réinitialisation, appelé par LoginPage |
 | `src/pages/components/notification.tsx` | Badge, popup et actions de notification |
-| `src/pages/Settings/` | Informations personnelles, sécurité et sessions |
+| `src/pages/Settings/Notifications/NotificationSettingsPage.tsx` | Préférences des alertes temps réel |
+| `src/pages/Settings/` | Informations personnelles, sécurité, notifications et sessions |
 | `src/pages/dashboard/types.ts` | Types des métriques et réponses du dashboard |
 | `src/pages/SearchLogs/types.ts` | Types de la requête, des résultats et de la réponse de recherche |
 | `src/pages/files/types.ts` | Types partagés par la liste des fichiers et l’entité fichier téléversé |

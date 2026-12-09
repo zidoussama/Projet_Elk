@@ -15,6 +15,8 @@ include their internal `userId` in API responses.
 |---|---|---|
 | `GET` | `/api/notifications` | List a page of the signed-in user's notifications |
 | `GET` | `/api/notifications/unread-count` | Return the unread count |
+| `GET` | `/api/notifications/settings` | Read the signed-in user's in-app push preferences |
+| `PATCH` | `/api/notifications/settings` | Update one or more in-app push preferences |
 | `PATCH` | `/api/notifications/:id/read` | Mark one owned notification as read |
 | `PATCH` | `/api/notifications/read-all` | Mark all unread notifications as read |
 | `DELETE` | `/api/notifications/:id` | Delete one owned notification |
@@ -65,6 +67,45 @@ GET /api/notifications/unread-count
 }
 ```
 
+### Notification settings
+
+Settings are private to the authenticated user and default to enabled to
+preserve the existing live-notification behavior. The categories map to
+`CRITICAL_LOG`/`SYSTEM_DOWN`/`SYSTEM_RECOVERED`,
+`WEEKLY_ACTIVITY_DIGEST`, and
+`PASSWORD_CHANGED`/`TWO_FACTOR_ENABLED`/`TWO_FACTOR_DISABLED`/`SECURITY_ALERT`.
+
+```http
+GET /api/notifications/settings
+```
+
+```json
+{
+  "settings": {
+    "criticalServiceAlerts": true,
+    "weeklyActivityDigest": true,
+    "securityActivity": true
+  }
+}
+```
+
+Update any subset of settings with booleans:
+
+```http
+PATCH /api/notifications/settings
+Content-Type: application/json
+
+{
+  "securityActivity": false
+}
+```
+
+All notifications continue to be saved and appear in the notification history.
+Disabled categories suppress only the live `notification:new` Socket.IO event.
+Enabling a category does not replay notifications created while it was off.
+The weekly digest preference is stored, but a scheduled digest producer and
+email delivery are not implemented.
+
 ### Mark one read
 
 ```http
@@ -109,7 +150,7 @@ account's room:
 
 | Event | Payload | When emitted |
 |---|---|---|
-| `notification:new` | Notification item | A notification is created |
+| `notification:new` | Notification item | A notification is created and its category is enabled for the recipient |
 | `notification:updated` | Updated notification item | One notification is marked read |
 | `notifications:read-all` | `{ "modifiedCount": number }` | At least one unread item is marked read |
 | `notification:deleted` | `{ "id": string }` | A notification is deleted |
@@ -121,10 +162,11 @@ path.
 
 ## Notification types and current producers
 
-The model accepts `IMPORT_COMPLETED`, `IMPORT_FAILED`, `CRITICAL_LOG`,
-`SYSTEM_DOWN`, `SYSTEM_RECOVERED`, `PASSWORD_CHANGED`, `TWO_FACTOR_ENABLED`,
-`TWO_FACTOR_DISABLED`, `SECURITY_ALERT`, and `USER_ACTIVITY`. Severity is one of
-`info`, `success`, `warning`, or `error`.
+The model accepts `IMPORT_COMPLETED`, `IMPORT_FAILED`,
+`WEEKLY_ACTIVITY_DIGEST`, `CRITICAL_LOG`, `SYSTEM_DOWN`, `SYSTEM_RECOVERED`,
+`PASSWORD_CHANGED`, `TWO_FACTOR_ENABLED`, `TWO_FACTOR_DISABLED`,
+`SECURITY_ALERT`, and `USER_ACTIVITY`. Severity is one of `info`, `success`,
+`warning`, or `error`.
 
 Currently wired producers create in-app notifications for:
 
@@ -132,6 +174,7 @@ Currently wired producers create in-app notifications for:
 - Successful TOTP enablement and disablement transitions.
 
 Import, critical-log, and system-status event types are defined by the model,
-but their automatic producers are not currently connected. These notifications
-are not emailed. Password-reset email delivery is separate and depends on SMTP
-configuration; see [Authentication](Authentication.md).
+but their automatic producers are not currently connected. The weekly digest
+event also has no scheduled producer yet. These notifications are not emailed.
+Password-reset email delivery is separate and depends on SMTP configuration;
+see [Authentication](Authentication.md).

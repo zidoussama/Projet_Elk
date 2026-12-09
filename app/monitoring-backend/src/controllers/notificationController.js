@@ -3,6 +3,11 @@ const notificationService = require("../services/notificationService");
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 const MONGO_ID_PATTERN = /^[a-f\d]{24}$/i;
+const NOTIFICATION_SETTING_KEYS = new Set([
+    "criticalServiceAlerts",
+    "weeklyActivityDigest",
+    "securityActivity"
+]);
 
 function parsePageOptions(query = {}) {
     const page = query.page === undefined ? 1 : Number(query.page);
@@ -52,6 +57,52 @@ exports.getUnreadCount = async (req, res) => {
             error,
             "Error counting unread notifications",
             "Internal server error while counting unread notifications"
+        );
+    }
+};
+
+exports.getNotificationSettings = async (req, res) => {
+    try {
+        const settings = await notificationService.getNotificationSettings(req.user.id);
+        return res.status(200).json({ settings });
+    } catch (error) {
+        return sendServerError(
+            res,
+            error,
+            "Error loading notification settings",
+            "Internal server error while loading notification settings"
+        );
+    }
+};
+
+exports.updateNotificationSettings = async (req, res) => {
+    const updates = req.body;
+    if (
+        !updates ||
+        typeof updates !== "object" ||
+        Array.isArray(updates) ||
+        Object.keys(updates).length === 0 ||
+        Object.entries(updates).some(([key, value]) =>
+            !NOTIFICATION_SETTING_KEYS.has(key) || typeof value !== "boolean"
+        )
+    ) {
+        return res.status(400).json({
+            error: "Provide at least one valid notification setting as a boolean"
+        });
+    }
+
+    try {
+        const settings = await notificationService.updateNotificationSettings(
+            req.user.id,
+            updates
+        );
+        return res.status(200).json({ settings });
+    } catch (error) {
+        return sendServerError(
+            res,
+            error,
+            "Error updating notification settings",
+            "Internal server error while updating notification settings"
         );
     }
 };

@@ -2,6 +2,12 @@ import api from './axios'
 
 export type NotificationSeverity = 'info' | 'success' | 'warning' | 'error'
 
+export type NotificationSettings = {
+  criticalServiceAlerts: boolean
+  weeklyActivityDigest: boolean
+  securityActivity: boolean
+}
+
 export type NotificationItem = {
   _id: string
   title: string
@@ -21,6 +27,18 @@ export type NotificationPage = {
   limit: number
   total: number
   totalPages: number
+}
+
+export async function getNotificationSettings(): Promise<NotificationSettings> {
+  const { data } = await api.get<{ settings: NotificationSettings }>('/notifications/settings')
+  return data.settings
+}
+
+export async function updateNotificationSettings(
+  settings: Partial<NotificationSettings>,
+): Promise<NotificationSettings> {
+  const { data } = await api.patch<{ settings: NotificationSettings }>('/notifications/settings', settings)
+  return data.settings
 }
 
 export async function getNotifications(page = 1, limit = 10): Promise<NotificationPage> {

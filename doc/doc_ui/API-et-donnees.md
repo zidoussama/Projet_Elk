@@ -71,10 +71,13 @@ distincte de l’historique persistant. Voir
 
 Le centre dans l’AppBar appelle les endpoints `GET /api/notifications`,
 `GET /api/notifications/unread-count`, `PATCH /api/notifications/:id/read`,
+`GET /api/notifications/settings`, `PATCH /api/notifications/settings`,
 `PATCH /api/notifications/read-all` et `DELETE /api/notifications/:id`.
 L’application ouvre également une connexion Socket.IO authentifiée par la
 session Better Auth pour recevoir les nouveaux événements et changements d’état.
-Les notifications sont associées à l’utilisateur connecté.
+Les notifications et préférences sont associées à l’utilisateur connecté. Les
+préférences filtrent les événements temps réel; elles ne suppriment pas les
+notifications enregistrées dans l’historique.
 
 Les appels HTTP et événements socket sont détaillés dans
 [NotificationRoutes.md](../doc_api/NotificationRoutes.md) et

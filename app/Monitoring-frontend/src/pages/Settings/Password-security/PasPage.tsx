@@ -6,12 +6,9 @@ import { changeAccountPassword, currentAccountQuery, formatAccountRole } from '.
 import AppBar from '../../components/appbar'
 import Footer from '../../components/footer'
 import SettingsSidebar from '../../components/SidBare'
-import type { SettingsSection } from '../../components/SidBare'
 import TwoFactorDialog from './2fa'
 import '../PersonalInfo/PIpage.css'
 import './PasPage.css'
-
-const disabledSections: SettingsSection[] = ['notifications']
 
 type Feedback = { kind: 'success' | 'error'; message: string }
 
@@ -96,10 +93,10 @@ export default function PasswordSecurityPage() {
             userRole={formatAccountRole(account?.role)}
             userImage={account?.image}
             activeSection="password-security"
-            disabledSections={disabledSections}
             onSectionChange={(section) => {
               if (section === 'personal-information') window.location.hash = '#settings'
               if (section === 'active-sessions') window.location.hash = '#sessions'
+              if (section === 'notifications') window.location.hash = '#notification-settings'
             }}
           />
 

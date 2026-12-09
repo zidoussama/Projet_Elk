@@ -26,6 +26,11 @@ changements de lecture, lectures globales et suppressions à la salle privée de
 l'utilisateur. Les événements HTTP et socket sont décrits dans
 [NotificationRoutes.md](../doc_api/NotificationRoutes.md).
 
+Les préférences dans les paramètres du compte contrôlent les alertes poussées
+en temps réel par catégorie. Les notifications restent enregistrées et
+consultables dans l'historique même si leur catégorie est désactivée; elles ne
+sont pas rejouées sur Socket.IO lorsque l'option est réactivée.
+
 En développement, Vite proxifie `/socket.io` vers le backend et prend en charge
 les upgrades WebSocket. Le serveur Nginx frontend ne fournit pas ce proxy en
 production; l'infrastructure de déploiement doit router ce chemin vers le

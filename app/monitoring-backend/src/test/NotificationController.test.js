@@ -2,6 +2,8 @@ const notificationService = require("../services/notificationService");
 const {
     getNotifications,
     getUnreadCount,
+    getNotificationSettings,
+    updateNotificationSettings,
     markNotificationRead,
     markAllNotificationsRead,
     deleteNotification
@@ -9,6 +11,8 @@ const {
 
 const listNotificationsMock = vi.spyOn(notificationService, "listNotifications");
 const getUnreadCountMock = vi.spyOn(notificationService, "getUnreadCount");
+const getNotificationSettingsMock = vi.spyOn(notificationService, "getNotificationSettings");
+const updateNotificationSettingsMock = vi.spyOn(notificationService, "updateNotificationSettings");
 const markNotificationReadMock = vi.spyOn(notificationService, "markNotificationRead");
 const markAllNotificationsReadMock = vi.spyOn(
     notificationService,
@@ -29,6 +33,8 @@ describe("notification controller", () => {
     beforeEach(() => {
         listNotificationsMock.mockReset();
         getUnreadCountMock.mockReset();
+        getNotificationSettingsMock.mockReset();
+        updateNotificationSettingsMock.mockReset();
         markNotificationReadMock.mockReset();
         markAllNotificationsReadMock.mockReset();
         deleteNotificationMock.mockReset();
@@ -83,6 +89,52 @@ describe("notification controller", () => {
 
         expect(getUnreadCountMock).toHaveBeenCalledWith("better-auth-user-123");
         expect(res.json).toHaveBeenCalledWith({ unreadCount: 3 });
+    });
+
+    it("gets and updates settings only for the authenticated user", async () => {
+        const settings = {
+            criticalServiceAlerts: true,
+            weeklyActivityDigest: true,
+            securityActivity: true
+        };
+        getNotificationSettingsMock.mockResolvedValue(settings);
+        updateNotificationSettingsMock.mockResolvedValue(settings);
+        const getRes = createResponse();
+        const updateRes = createResponse();
+
+        await getNotificationSettings({
+            user: { id: "better-auth-user-123" }
+        }, getRes);
+        await updateNotificationSettings({
+            user: { id: "better-auth-user-123" },
+            body: { weeklyActivityDigest: false }
+        }, updateRes);
+
+        expect(getNotificationSettingsMock).toHaveBeenCalledWith("better-auth-user-123");
+        expect(updateNotificationSettingsMock).toHaveBeenCalledWith(
+            "better-auth-user-123",
+            { weeklyActivityDigest: false }
+        );
+        expect(getRes.json).toHaveBeenCalledWith({ settings });
+        expect(updateRes.json).toHaveBeenCalledWith({ settings });
+    });
+
+    it("rejects empty or invalid notification settings", async () => {
+        const emptyRes = createResponse();
+        const invalidRes = createResponse();
+
+        await updateNotificationSettings({
+            user: { id: "user-1" },
+            body: {}
+        }, emptyRes);
+        await updateNotificationSettings({
+            user: { id: "user-1" },
+            body: { securityActivity: "false" }
+        }, invalidRes);
+
+        expect(emptyRes.status).toHaveBeenCalledWith(400);
+        expect(invalidRes.status).toHaveBeenCalledWith(400);
+        expect(updateNotificationSettingsMock).not.toHaveBeenCalled();
     });
 
     it("marks a notification read only for its owner", async () => {

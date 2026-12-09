@@ -1,5 +1,17 @@
 const { Notification } = require("../Models/Notification");
+const { NotificationSettings } = require("../Models/NotificationSettings");
 const { emitToUser } = require("../sockets/notificationSocket");
+
+const notificationSettingByType = {
+    CRITICAL_LOG: "criticalServiceAlerts",
+    SYSTEM_DOWN: "criticalServiceAlerts",
+    SYSTEM_RECOVERED: "criticalServiceAlerts",
+    WEEKLY_ACTIVITY_DIGEST: "weeklyActivityDigest",
+    PASSWORD_CHANGED: "securityActivity",
+    TWO_FACTOR_ENABLED: "securityActivity",
+    TWO_FACTOR_DISABLED: "securityActivity",
+    SECURITY_ALERT: "securityActivity"
+};
 
 function toPublicNotification(notification) {
     if (!notification) return notification;
@@ -41,8 +53,50 @@ async function getUnreadCount(userId) {
 async function createNotification(notificationData) {
     const notification = await Notification.create(notificationData);
     const publicNotification = toPublicNotification(notification);
+
+    const settingName = notificationSettingByType[notification.type];
+    if (settingName) {
+        const settings = await NotificationSettings.findOne({
+            userId: notification.userId
+        }).lean();
+        if (settings?.[settingName] === false) {
+            return publicNotification;
+        }
+    }
+
     emitToUser(notification.userId, "notification:new", publicNotification);
     return publicNotification;
+}
+
+async function getNotificationSettings(userId) {
+    const settings = await NotificationSettings.findOneAndUpdate(
+        { userId },
+        { $setOnInsert: { userId } },
+        { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    ).lean();
+
+    return {
+        criticalServiceAlerts: settings.criticalServiceAlerts,
+        weeklyActivityDigest: settings.weeklyActivityDigest,
+        securityActivity: settings.securityActivity
+    };
+}
+
+async function updateNotificationSettings(userId, updates) {
+    const settings = await NotificationSettings.findOneAndUpdate(
+        { userId },
+        {
+            $set: updates,
+            $setOnInsert: { userId }
+        },
+        { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    ).lean();
+
+    return {
+        criticalServiceAlerts: settings.criticalServiceAlerts,
+        weeklyActivityDigest: settings.weeklyActivityDigest,
+        securityActivity: settings.securityActivity
+    };
 }
 
 async function markNotificationRead(userId, notificationId) {
@@ -92,6 +146,8 @@ module.exports = {
     listNotifications,
     getUnreadCount,
     createNotification,
+    getNotificationSettings,
+    updateNotificationSettings,
     markNotificationRead,
     markAllNotificationsRead,
     deleteNotification

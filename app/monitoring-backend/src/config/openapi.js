@@ -789,6 +789,7 @@ const notificationItemSchema = {
             enum: [
                 "IMPORT_COMPLETED",
                 "IMPORT_FAILED",
+                "WEEKLY_ACTIVITY_DIGEST",
                 "CRITICAL_LOG",
                 "SYSTEM_DOWN",
                 "SYSTEM_RECOVERED",
@@ -807,6 +808,76 @@ const notificationItemSchema = {
         updatedAt: { type: "string", format: "date-time" }
     }
 };
+
+const notificationSettingsSchema = {
+    type: "object",
+    required: ["criticalServiceAlerts", "weeklyActivityDigest", "securityActivity"],
+    properties: {
+        criticalServiceAlerts: { type: "boolean", default: true },
+        weeklyActivityDigest: { type: "boolean", default: true },
+        securityActivity: { type: "boolean", default: true }
+    }
+};
+
+registry.registerPath({
+    method: "get",
+    path: "/api/notifications/settings",
+    tags: ["Notifications"],
+    summary: "Get the authenticated user's in-app notification settings",
+    responses: {
+        200: {
+            description: "Notification settings",
+            content: {
+                "application/json": {
+                    schema: {
+                        type: "object",
+                        required: ["settings"],
+                        properties: { settings: notificationSettingsSchema }
+                    }
+                }
+            }
+        }
+    }
+});
+
+registry.registerPath({
+    method: "patch",
+    path: "/api/notifications/settings",
+    tags: ["Notifications"],
+    summary: "Update the authenticated user's in-app notification settings",
+    request: {
+        body: {
+            required: true,
+            content: {
+                "application/json": {
+                    schema: z.object({
+                        criticalServiceAlerts: z.boolean().optional(),
+                        weeklyActivityDigest: z.boolean().optional(),
+                        securityActivity: z.boolean().optional()
+                    }).strict()
+                }
+            }
+        }
+    },
+    responses: {
+        200: {
+            description: "Updated notification settings",
+            content: {
+                "application/json": {
+                    schema: {
+                        type: "object",
+                        required: ["settings"],
+                        properties: { settings: notificationSettingsSchema }
+                    }
+                }
+            }
+        },
+        400: {
+            description: "Invalid notification settings",
+            content: { "application/json": { schema: errorResponse } }
+        }
+    }
+});
 
 registry.registerPath({
     method: "get",
