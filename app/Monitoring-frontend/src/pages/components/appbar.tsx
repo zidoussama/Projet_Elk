@@ -6,7 +6,6 @@ import {
   Clock3,
   Folder,
   LayoutDashboard,
-  BellRing,
   LogOut,
   Search,
   Settings,
@@ -16,6 +15,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Cookies from 'js-cookie'
 import { currentAccountQuery, formatAccountRole, signOutAccount } from '../../api/account'
 import type { AppBarProps, AppNavItem } from './types'
+import NotificationCenter from './notification'
 import './shell.css'
 
 const navigation: { label: AppNavItem; href: string; icon: typeof LayoutDashboard }[] = [
@@ -122,9 +122,7 @@ function AppBar({
       </nav>
 
       <div className="dashboard-account-actions" ref={accountActionsRef} onKeyDown={handleProfileMenuKeyDown}>
-        <button className="dashboard-help-button" type="button" aria-label="Help">
-          <BellRing size={17} strokeWidth={1.6} aria-hidden="true" />
-        </button>
+        <NotificationCenter />
         <button
           className="dashboard-account"
           type="button"

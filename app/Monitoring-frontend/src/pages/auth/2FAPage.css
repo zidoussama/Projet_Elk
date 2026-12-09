@@ -1,0 +1,141 @@
+.login-2fa-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(3px);
+}
+
+.login-2fa-dialog {
+  position: relative;
+  width: min(420px, 100%);
+  padding: 34px;
+  border: 1px solid #e0e6ee;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(8, 24, 48, 0.28);
+  color: #172033;
+}
+
+.login-2fa-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #718096;
+  cursor: pointer;
+}
+
+.login-2fa-close:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: #172033;
+}
+
+.login-2fa-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 12px;
+  background: #edf7f6;
+  color: #079c9a;
+}
+
+.login-2fa-dialog h2 {
+  margin: 20px 0 8px;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.login-2fa-dialog > p {
+  margin: 0;
+  color: #637087;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.login-2fa-form {
+  display: flex;
+  flex-direction: column;
+  margin-top: 24px;
+}
+
+.login-2fa-form label {
+  margin-bottom: 8px;
+  color: #34445d;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.login-2fa-form input {
+  height: 48px;
+  border: 1px solid #cfd8e3;
+  border-radius: 8px;
+  outline: none;
+  padding: 0 14px;
+  color: #172033;
+  font: inherit;
+  font-size: 19px;
+  letter-spacing: 0.28em;
+  text-align: center;
+}
+
+.login-2fa-form input:focus {
+  border-color: #079c9a;
+  box-shadow: 0 0 0 3px rgba(7, 156, 154, 0.14);
+}
+
+.login-2fa-error {
+  margin: 10px 0 0;
+  color: #b42332;
+  font-size: 13px;
+}
+
+.login-2fa-submit {
+  min-height: 44px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #1f477d;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.login-2fa-submit:hover:not(:disabled) {
+  background: #193e70;
+}
+
+.login-2fa-submit:disabled,
+.login-2fa-close:disabled,
+.login-2fa-cancel:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.login-2fa-cancel {
+  display: block;
+  margin: 14px auto 0;
+  border: 0;
+  background: transparent;
+  color: #526984;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .login-2fa-dialog {
+    padding: 28px 22px;
+  }
+}

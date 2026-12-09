@@ -5,6 +5,7 @@ import axios from 'axios'
 import api from '../../api/axios'
 import ForgetPassword from './ForgetPassword'
 import Cookies from 'js-cookie';
+import TwoFactorVerificationDialog from './2FAPage'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -15,6 +16,15 @@ export default function LoginPage() {
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
   const [isForgetPasswordOpen, setIsForgetPasswordOpen] = useState(false)
+  const [isTwoFactorOpen, setIsTwoFactorOpen] = useState(false)
+
+  function completeSignIn() {
+    setSuccess('Signed in successfully.')
+    setIsTwoFactorOpen(false)
+    // Keep only a UI routing flag; API authentication uses Better Auth's session cookie.
+    Cookies.set('sessionActive', 'true', { expires: rememberMe ? 7 : undefined })
+    window.location.href = '#dashboard'
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -23,22 +33,26 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      const { data } = await api.post('/auth/sign-in/email', {
+      const { data } = await api.post<{
+        twoFactorRedirect?: boolean
+        twoFactorMethods?: string[]
+      }>('/auth/sign-in/email', {
         email,
         password,
         rememberMe,
       })
 
       if (data.twoFactorRedirect) {
-        setError('Two-factor authentication is required for this account.')
+        if (!data.twoFactorMethods?.includes('totp')) {
+          setError('This account does not have a supported authenticator method configured.')
+          return
+        }
+
+        setIsTwoFactorOpen(true)
         return
       }
 
-      setSuccess('Signed in successfully.')
-      // Keep only a UI routing flag; API authentication uses Better Auth's session cookie.
-      Cookies.set('sessionActive', 'true', { expires: rememberMe ? 7 : undefined })
-      // Redirect to the dashboard
-      window.location.href = '#dashboard'
+      completeSignIn()
     } catch (submitError) {
       if (axios.isAxiosError<{ message?: string; error?: string }>(submitError)) {
         setError(
@@ -141,7 +155,7 @@ export default function LoginPage() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
-              disabled={loading}
+              disabled={loading || isTwoFactorOpen}
             />
 
             <div className="password-heading">
@@ -154,6 +168,7 @@ export default function LoginPage() {
                   setSuccess('')
                   setIsForgetPasswordOpen(true)
                 }}
+                disabled={loading || isTwoFactorOpen}
               >
                 Forgot password?
               </button>
@@ -168,7 +183,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
-                disabled={loading}
+                disabled={loading || isTwoFactorOpen}
               />
               <button
                 type="button"
@@ -185,7 +200,7 @@ export default function LoginPage() {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(event) => setRememberMe(event.target.checked)}
-                disabled={loading}
+                disabled={loading || isTwoFactorOpen}
               />
               <span>Remember me</span>
             </label>
@@ -193,7 +208,7 @@ export default function LoginPage() {
             {error && <div className="form-error" role="alert">{error}</div>}
             {success && <div className="form-success" role="status">{success}</div>}
 
-            <button className="sign-in-button" type="submit" disabled={loading}>
+            <button className="sign-in-button" type="submit" disabled={loading || isTwoFactorOpen}>
               {loading ? 'Signing in…' : 'Sign in to LogSight'}
             </button>
           </form>
@@ -210,6 +225,13 @@ export default function LoginPage() {
             setIsForgetPasswordOpen(false)
             setSuccess('Password changed successfully. You can now sign in.')
           }}
+        />
+      )}
+
+      {isTwoFactorOpen && (
+        <TwoFactorVerificationDialog
+          onCancel={() => setIsTwoFactorOpen(false)}
+          onVerified={completeSignIn}
         />
       )}
     </main>
