@@ -179,6 +179,8 @@ The pipeline accepts:
 
 The generator creates equivalent CSV and JSON Lines data so that both ingestion paths
 can be compared.
+For upload-ready examples and the expected event fields, see the
+[CSV and JSONL templates](../../docker/elk/scripts/mock-logs/README.md).
 
 ### 5.3 Normalization and enrichment
 

@@ -1,9 +1,10 @@
 import { isAxiosError } from 'axios'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { DragEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
+  BookOpen,
   CheckCircle2,
   ChevronRight,
   FileText,
@@ -18,9 +19,15 @@ import Footer from '../components/footer'
 import type { UploadedFile } from '../files/types'
 import type { UploadPreviewResponse } from './types'
 import './fileuploadpage.css'
+import csvLogTemplate from '../../../../../docker/elk/scripts/mock-logs/log-template.csv?raw'
+import jsonlLogTemplate from '../../../../../docker/elk/scripts/mock-logs/log-template.jsonl?raw'
 
 const MAX_FILE_SIZE_MB = 100
 const FILES_QUERY_KEY = ['uploaded-files']
+type LogExampleValue = string | number | null | string[]
+
+const expectedLogRecord = JSON.parse(jsonlLogTemplate.trim()) as Record<string, LogExampleValue>
+const csvTemplateFields = csvLogTemplate.trim().split(/\r?\n/, 1)[0]?.split(',') ?? []
 
 function isSupportedLogFileFormat(format: string | undefined): boolean {
   return format === 'csv' || format === 'json' || format === 'jsonl' || format === 'txt'
@@ -54,6 +61,19 @@ function formatUploadDate(value: string): string {
   }).format(date)
 }
 
+function formatExampleValue(value: LogExampleValue | undefined, format: 'jsonl' | 'csv'): string {
+  if (value === null || value === undefined) return format === 'csv' ? '(empty)' : 'null'
+  if (Array.isArray(value)) return format === 'csv' ? value.join('|') : JSON.stringify(value)
+  return String(value)
+}
+
+function getExampleType(value: LogExampleValue | undefined): string {
+  if (value === null || value === undefined) return 'Optional text'
+  if (Array.isArray(value)) return 'Array of text'
+  if (typeof value === 'number') return Number.isInteger(value) ? 'Integer' : 'Number'
+  return 'Text'
+}
+
 function UploadPage() {
   const inputRef = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
@@ -62,6 +82,25 @@ function UploadPage() {
   const [previewError, setPreviewError] = useState('')
   const [uploadMessage, setUploadMessage] = useState('')
   const [isDragging, setIsDragging] = useState(false)
+  const [expectedLogOpen, setExpectedLogOpen] = useState(false)
+  const [expectedLogFormat, setExpectedLogFormat] = useState<'jsonl' | 'csv'>('jsonl')
+
+  useEffect(() => {
+    if (!expectedLogOpen) return
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setExpectedLogOpen(false)
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [expectedLogOpen])
 
   const filesQuery = useQuery({
     queryKey: FILES_QUERY_KEY,
@@ -166,7 +205,17 @@ function UploadPage() {
                 <span>TXT</span>
               </div>
             </div>
-            <span className="upload-size-limit">Maximum file size: {MAX_FILE_SIZE_MB} MB</span>
+            <div className="upload-template-actions">
+              <button
+                type="button"
+                className="upload-template-button"
+                onClick={() => setExpectedLogOpen(true)}
+              >
+                <BookOpen size={13} />
+                View expected log
+              </button>
+              <span className="upload-size-limit">Maximum file size: {MAX_FILE_SIZE_MB} MB</span>
+            </div>
           </div>
 
           <input
@@ -318,6 +367,104 @@ function UploadPage() {
       </main>
 
       <Footer />
+      {expectedLogOpen && (
+        <div
+          className="upload-template-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setExpectedLogOpen(false)
+          }}
+        >
+          <section
+            className="upload-template-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="upload-template-title"
+          >
+            <header className="upload-template-header">
+              <div>
+                <h2 id="upload-template-title">Expected log format</h2>
+                <p>Use one of these structures for your log file.</p>
+              </div>
+              <button
+                type="button"
+                className="upload-template-close"
+                aria-label="Close expected log"
+                onClick={() => setExpectedLogOpen(false)}
+              >
+                <X size={18} />
+              </button>
+            </header>
+
+            <div className="upload-template-tabs" role="tablist" aria-label="Log template format">
+              <button
+                type="button"
+                id="upload-template-tab-jsonl"
+                role="tab"
+                aria-selected={expectedLogFormat === 'jsonl'}
+                aria-controls="upload-template-panel"
+                className={expectedLogFormat === 'jsonl' ? 'is-active' : ''}
+                onClick={() => setExpectedLogFormat('jsonl')}
+              >
+                JSONL
+              </button>
+              <button
+                type="button"
+                id="upload-template-tab-csv"
+                role="tab"
+                aria-selected={expectedLogFormat === 'csv'}
+                aria-controls="upload-template-panel"
+                className={expectedLogFormat === 'csv' ? 'is-active' : ''}
+                onClick={() => setExpectedLogFormat('csv')}
+              >
+                CSV
+              </button>
+            </div>
+
+            <div
+              id="upload-template-panel"
+              className="upload-template-content"
+              role="tabpanel"
+              aria-labelledby={`upload-template-tab-${expectedLogFormat}`}
+            >
+              <p>
+                {expectedLogFormat === 'jsonl'
+                  ? 'Each line is one complete JSON object. This table shows the field names, example values, and data types.'
+                  : 'Keep this header and column order. Separate multiple tags with |.'}
+              </p>
+              <div className="upload-template-table-wrap">
+                <table className="upload-template-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Field</th>
+                      <th scope="col">Example value</th>
+                      <th scope="col">Type</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(expectedLogFormat === 'jsonl'
+                      ? Object.keys(expectedLogRecord)
+                      : csvTemplateFields).map((field) => {
+                      const value = expectedLogRecord[field]
+                      return (
+                        <tr key={field}>
+                          <th scope="row"><code>{field}</code></th>
+                          <td><code>{formatExampleValue(value, expectedLogFormat)}</code></td>
+                          <td>{getExampleType(value)}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <footer className="upload-template-footer">
+              <span>Use valid ISO 8601 timestamps and numeric values for quantity, amount, and coordinates.</span>
+              <button type="button" onClick={() => setExpectedLogOpen(false)}>Close</button>
+            </footer>
+          </section>
+        </div>
+      )}
     </div>
   )
 }
