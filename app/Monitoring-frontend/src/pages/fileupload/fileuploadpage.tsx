@@ -19,8 +19,8 @@ import Footer from '../components/footer'
 import type { UploadedFile } from '../files/types'
 import type { UploadPreviewResponse } from './types'
 import './fileuploadpage.css'
-import csvLogTemplate from '../../../../../docker/elk/scripts/mock-logs/log-template.csv?raw'
-import jsonlLogTemplate from '../../../../../docker/elk/scripts/mock-logs/log-template.jsonl?raw'
+import csvLogTemplate from '../../templates/log-template.csv?raw'
+import jsonlLogTemplate from '../..templates/log-template.jsonl?raw'
 
 const MAX_FILE_SIZE_MB = 100
 const FILES_QUERY_KEY = ['uploaded-files']
