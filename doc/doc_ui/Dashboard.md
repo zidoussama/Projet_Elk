@@ -18,7 +18,7 @@ Les entrées « Upload », « Files », « Search » et « Kibana » pointent ve
 qui ne sont pas routés actuellement et rendent la page 404. La liste détaillée
 des écrans se trouve dans [Architecture](Architecture.md).
 Les informations de compte utilisent par défaut le nom « Alex Morgan » et le
-rôle « DevOps Engineer »; l’avatar est calculé à partir des initiales. Aucun
+rôle « Analyst »; l’avatar est calculé à partir des initiales. Aucun
 chargement du compte courant n’est effectué dans ce composant.
 
 ## En-tête de page et actualisation

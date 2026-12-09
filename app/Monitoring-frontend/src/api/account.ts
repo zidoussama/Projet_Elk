@@ -33,8 +33,8 @@ export type CurrentAuthSession = {
 }
 
 export function formatAccountRole(role?: string | null) {
-  if (role === 'devops') return 'DevOps'
-  if (role === 'administrator') return 'Administrator'
+  if (role === 'analyst') return 'Analyst'
+  if (role === 'admin') return 'Admin'
   return role ?? ''
 }
 

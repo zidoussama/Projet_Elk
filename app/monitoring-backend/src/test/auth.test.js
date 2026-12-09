@@ -1,8 +1,9 @@
 const nodemailer = require("nodemailer");
-const { ensureUserRoles, sendResetPasswordEmail } = require("../Auth/auth");
+const { ensureUserRoles } = require("../Auth/admin");
+const { sendResetPasswordEmail } = require("../Auth/emailPassword");
 
 describe("ensureUserRoles", () => {
-    it("migrates existing roles and assigns DevOps to users without a role", async () => {
+    it("migrates legacy roles to analyst/admin and assigns analyst when missing", async () => {
         const updateMany = vi.fn().mockResolvedValue({ modifiedCount: 0 });
         const users = { updateMany };
         const mongoDatabase = {
@@ -15,22 +16,27 @@ describe("ensureUserRoles", () => {
         expect(updateMany).toHaveBeenNthCalledWith(
             1,
             { role: "user" },
-            { $set: { role: "devops" } }
+            { $set: { role: "analyst" } }
         );
         expect(updateMany).toHaveBeenNthCalledWith(
             2,
-            { role: "admin" },
-            { $set: { role: "administrator" } }
+            { role: "devops" },
+            { $set: { role: "analyst" } }
         );
         expect(updateMany).toHaveBeenNthCalledWith(
             3,
+            { role: "administrator" },
+            { $set: { role: "admin" } }
+        );
+        expect(updateMany).toHaveBeenNthCalledWith(
+            4,
             {
                 $or: [
                     { role: { $exists: false } },
                     { role: null }
                 ]
             },
-            { $set: { role: "devops" } }
+            { $set: { role: "analyst" } }
         );
     });
 });

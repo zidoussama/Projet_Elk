@@ -19,6 +19,7 @@ const notificationRoutes = require("./routes/notificationRoutes");
 const healthRoutes = require("./routes/health");
 const { mountSwagger } = require("./config/swagger");
 const { initializeNotificationSocket } = require("./sockets/notificationSocket");
+const { ensureUserRoles } = require("./Auth/admin");
 
 const app = express();
 const httpServer = createServer(app);
@@ -62,7 +63,7 @@ async function startServer() {
 
         // 2. Initialize Better Auth using existing Mongoose connection
         const { fromNodeHeaders, toNodeHandler } = await import("better-auth/node");
-        const { createAuth, ensureUserRoles } = await import("../src/Auth/auth.js");
+        const { createAuth } = await import("../src/Auth/auth.js");
         const auth = createAuth(mongoose.connection.db);
         app.locals.auth = auth;
         app.locals.fromNodeHeaders = fromNodeHeaders;

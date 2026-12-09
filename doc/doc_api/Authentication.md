@@ -200,8 +200,11 @@ The admin plugin uses:
 
 | Role | Meaning |
 |---|---|
-| `user` | Default role for normal accounts |
+| `analyst` | Default role for LogSight accounts |
 | `admin` | Elevated role allowed to use admin operations |
+
+Existing `user` and `devops` roles are migrated to `analyst`, and existing
+`administrator` roles are migrated to `admin` when the backend starts.
 
 ### Bootstrap the first admin
 
@@ -241,7 +244,7 @@ To demote a user:
 ```json
 {
   "userId": "TARGET_USER_ID",
-  "role": "user"
+  "role": "analyst"
 }
 ```
 
@@ -279,7 +282,7 @@ POST {{baseUrl}}/api/auth/admin/create-user
   "name": "Managed User",
   "email": "managed@example.com",
   "password": "Password123!",
-  "role": "user"
+  "role": "analyst"
 }
 ```
 
