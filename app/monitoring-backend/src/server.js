@@ -1,9 +1,11 @@
 
 require("dotenv").config();
 
+const { createServer } = require("node:http");
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const { Server } = require("socket.io");
 
 const { connectMongoDB } = require("./config/mongodb");
 const { connectRedis } = require("./config/redis");
@@ -13,10 +15,19 @@ const searchRoutes = require("./routes/searchRoutes");
 const searchHistoryRoutes = require("./routes/searchHistoryRoutes");
 const statusRoutes = require("./routes/statusRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
 const healthRoutes = require("./routes/health");
 const { mountSwagger } = require("./config/swagger");
+const { initializeNotificationSocket } = require("./sockets/notificationSocket");
 
 const app = express();
+const httpServer = createServer(app);
+const io = new Server(httpServer, {
+    cors: {
+        origin: process.env.FRONTEND_URL,
+        credentials: true
+    }
+});
 
 // ==========================
 // Existing configurations
@@ -55,6 +66,7 @@ async function startServer() {
         const auth = createAuth(mongoose.connection.db);
         app.locals.auth = auth;
         app.locals.fromNodeHeaders = fromNodeHeaders;
+        initializeNotificationSocket(io, { auth, fromNodeHeaders });
         await ensureUserRoles(mongoose.connection.db);
 
         // 3. Mount Better Auth BEFORE express.json()
@@ -94,13 +106,14 @@ async function startServer() {
         app.use("/api/logs/search-history", searchHistoryRoutes);
         app.use("/api/logs", statusRoutes);
         app.use("/api/dashboard", dashboardRoutes);
+        app.use("/api/notifications", notificationRoutes);
         app.use("/health", healthRoutes);
 
         // ==========================
         // Start Express
         // ==========================
 
-        app.listen(PORT, "0.0.0.0", () => {
+        httpServer.listen(PORT, "0.0.0.0", () => {
             console.log(`Server running on port ${PORT}`);
             console.log(`Health: http://localhost:${PORT}/health`);
             console.log(`Auth: http://localhost:${PORT}/api/auth`);

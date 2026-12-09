@@ -777,6 +777,196 @@ registry.registerPath({
     }
 });
 
+const notificationItemSchema = {
+    type: "object",
+    required: ["_id", "title", "message", "type", "severity", "isRead", "createdAt", "updatedAt"],
+    properties: {
+        _id: { type: "string", example: "64f000000000000000000001" },
+        title: { type: "string", example: "Log import completed" },
+        message: { type: "string", example: "The uploaded logs were indexed successfully." },
+        type: {
+            type: "string",
+            enum: [
+                "IMPORT_COMPLETED",
+                "IMPORT_FAILED",
+                "CRITICAL_LOG",
+                "SYSTEM_DOWN",
+                "SYSTEM_RECOVERED",
+                "PASSWORD_CHANGED",
+                "SECURITY_ALERT",
+                "USER_ACTIVITY"
+            ]
+        },
+        severity: { type: "string", enum: ["info", "success", "warning", "error"] },
+        isRead: { type: "boolean" },
+        link: { type: "string", nullable: true },
+        metadata: { type: "object", additionalProperties: true },
+        createdAt: { type: "string", format: "date-time" },
+        updatedAt: { type: "string", format: "date-time" }
+    }
+};
+
+registry.registerPath({
+    method: "get",
+    path: "/api/notifications",
+    tags: ["Notifications"],
+    summary: "List the authenticated user's notifications",
+    request: {
+        query: z.object({
+            page: z.string().optional().openapi({
+                param: { name: "page", in: "query" },
+                description: "Page number (default 1)",
+                example: "1"
+            }),
+            limit: z.string().optional().openapi({
+                param: { name: "limit", in: "query" },
+                description: "Page size from 1 to 100 (default 20)",
+                example: "20"
+            })
+        })
+    },
+    responses: {
+        200: {
+            description: "Notification page",
+            content: {
+                "application/json": {
+                    schema: {
+                        type: "object",
+                        required: ["items", "page", "limit", "total", "totalPages"],
+                        properties: {
+                            items: { type: "array", items: notificationItemSchema },
+                            page: { type: "integer" },
+                            limit: { type: "integer" },
+                            total: { type: "integer" },
+                            totalPages: { type: "integer" }
+                        }
+                    }
+                }
+            }
+        },
+        400: {
+            description: "Invalid pagination values",
+            content: { "application/json": { schema: errorResponse } }
+        }
+    }
+});
+
+registry.registerPath({
+    method: "get",
+    path: "/api/notifications/unread-count",
+    tags: ["Notifications"],
+    summary: "Get the authenticated user's unread notification count",
+    responses: {
+        200: {
+            description: "Unread notification count",
+            content: {
+                "application/json": {
+                    schema: {
+                        type: "object",
+                        required: ["unreadCount"],
+                        properties: { unreadCount: { type: "integer", example: 3 } }
+                    }
+                }
+            }
+        }
+    }
+});
+
+registry.registerPath({
+    method: "patch",
+    path: "/api/notifications/read-all",
+    tags: ["Notifications"],
+    summary: "Mark all of the authenticated user's notifications as read",
+    responses: {
+        200: {
+            description: "Notifications updated",
+            content: {
+                "application/json": {
+                    schema: {
+                        type: "object",
+                        required: ["modifiedCount"],
+                        properties: { modifiedCount: { type: "integer", example: 4 } }
+                    }
+                }
+            }
+        }
+    }
+});
+
+registry.registerPath({
+    method: "patch",
+    path: "/api/notifications/{id}/read",
+    tags: ["Notifications"],
+    summary: "Mark one of the authenticated user's notifications as read",
+    request: {
+        params: z.object({
+            id: z.string().openapi({
+                param: { name: "id", in: "path" },
+                example: "64f000000000000000000001"
+            })
+        })
+    },
+    responses: {
+        200: {
+            description: "Notification marked as read",
+            content: {
+                "application/json": {
+                    schema: {
+                        type: "object",
+                        required: ["item"],
+                        properties: { item: notificationItemSchema }
+                    }
+                }
+            }
+        },
+        400: {
+            description: "Invalid notification id",
+            content: { "application/json": { schema: errorResponse } }
+        },
+        404: {
+            description: "Notification not found",
+            content: { "application/json": { schema: errorResponse } }
+        }
+    }
+});
+
+registry.registerPath({
+    method: "delete",
+    path: "/api/notifications/{id}",
+    tags: ["Notifications"],
+    summary: "Delete one of the authenticated user's notifications",
+    request: {
+        params: z.object({
+            id: z.string().openapi({
+                param: { name: "id", in: "path" },
+                example: "64f000000000000000000001"
+            })
+        })
+    },
+    responses: {
+        200: {
+            description: "Notification deleted",
+            content: {
+                "application/json": {
+                    schema: {
+                        type: "object",
+                        required: ["deletedCount"],
+                        properties: { deletedCount: { type: "integer", example: 1 } }
+                    }
+                }
+            }
+        },
+        400: {
+            description: "Invalid notification id",
+            content: { "application/json": { schema: errorResponse } }
+        },
+        404: {
+            description: "Notification not found",
+            content: { "application/json": { schema: errorResponse } }
+        }
+    }
+});
+
 function createOpenApiDocument() {
     const generator = new OpenApiGeneratorV3(registry.definitions);
 
@@ -817,6 +1007,10 @@ function createOpenApiDocument() {
             {
                 name: "Files",
                 description: "List, inspect, download and delete uploaded files"
+            },
+            {
+                name: "Notifications",
+                description: "Manage LogSight-user notifications; Socket.IO events are notification:new, notification:updated, notifications:read-all, and notification:deleted"
             }
         ]
     });

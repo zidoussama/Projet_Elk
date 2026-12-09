@@ -35,6 +35,10 @@
     {
       "name": "Files",
       "description": "List, inspect, download and delete uploaded files"
+    },
+    {
+      "name": "Notifications",
+      "description": "Manage LogSight-user notifications; Socket.IO events are notification:new, notification:updated, notifications:read-all, and notification:deleted"
     }
   ],
   "components": {
@@ -1861,6 +1865,394 @@
           },
           "404": {
             "description": "File not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "List the authenticated user's notifications",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Page number (default 1)",
+              "example": "1"
+            },
+            "required": false,
+            "description": "Page number (default 1)",
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Page size from 1 to 100 (default 20)",
+              "example": "20"
+            },
+            "required": false,
+            "description": "Page size from 1 to 100 (default 20)",
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "limit",
+                    "total",
+                    "totalPages"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "_id",
+                          "title",
+                          "message",
+                          "type",
+                          "severity",
+                          "isRead",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "properties": {
+                          "_id": {
+                            "type": "string",
+                            "example": "64f000000000000000000001"
+                          },
+                          "title": {
+                            "type": "string",
+                            "example": "Log import completed"
+                          },
+                          "message": {
+                            "type": "string",
+                            "example": "The uploaded logs were indexed successfully."
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "IMPORT_COMPLETED",
+                              "IMPORT_FAILED",
+                              "CRITICAL_LOG",
+                              "SYSTEM_DOWN",
+                              "SYSTEM_RECOVERED",
+                              "PASSWORD_CHANGED",
+                              "SECURITY_ALERT",
+                              "USER_ACTIVITY"
+                            ]
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "info",
+                              "success",
+                              "warning",
+                              "error"
+                            ]
+                          },
+                          "isRead": {
+                            "type": "boolean"
+                          },
+                          "link": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "metadata": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "limit": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "totalPages": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pagination values",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Get the authenticated user's unread notification count",
+        "responses": {
+          "200": {
+            "description": "Unread notification count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "unreadCount"
+                  ],
+                  "properties": {
+                    "unreadCount": {
+                      "type": "integer",
+                      "example": 3
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/read-all": {
+      "patch": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Mark all of the authenticated user's notifications as read",
+        "responses": {
+          "200": {
+            "description": "Notifications updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "modifiedCount"
+                  ],
+                  "properties": {
+                    "modifiedCount": {
+                      "type": "integer",
+                      "example": 4
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/{id}/read": {
+      "patch": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Mark one of the authenticated user's notifications as read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "64f000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification marked as read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "item"
+                  ],
+                  "properties": {
+                    "item": {
+                      "type": "object",
+                      "required": [
+                        "_id",
+                        "title",
+                        "message",
+                        "type",
+                        "severity",
+                        "isRead",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "_id": {
+                          "type": "string",
+                          "example": "64f000000000000000000001"
+                        },
+                        "title": {
+                          "type": "string",
+                          "example": "Log import completed"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "The uploaded logs were indexed successfully."
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "IMPORT_COMPLETED",
+                            "IMPORT_FAILED",
+                            "CRITICAL_LOG",
+                            "SYSTEM_DOWN",
+                            "SYSTEM_RECOVERED",
+                            "PASSWORD_CHANGED",
+                            "SECURITY_ALERT",
+                            "USER_ACTIVITY"
+                          ]
+                        },
+                        "severity": {
+                          "type": "string",
+                          "enum": [
+                            "info",
+                            "success",
+                            "warning",
+                            "error"
+                          ]
+                        },
+                        "isRead": {
+                          "type": "boolean"
+                        },
+                        "link": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "metadata": {
+                          "type": "object",
+                          "additionalProperties": true
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid notification id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Notification not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/{id}": {
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Delete one of the authenticated user's notifications",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "64f000000000000000000001"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "deletedCount"
+                  ],
+                  "properties": {
+                    "deletedCount": {
+                      "type": "integer",
+                      "example": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid notification id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Notification not found",
             "content": {
               "application/json": {
                 "schema": {
