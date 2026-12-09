@@ -1,0 +1,17 @@
+.git
+**/.git
+**/node_modules
+**/npm-debug.log*
+**/.env
+**/.env.*
+!**/.env.example
+**/coverage
+**/.nyc_output
+**/dist
+**/build
+**/*.log
+**/*.tmp
+**/.vscode
+**/.idea
+**/.DS_Store
+infra/secrets.env

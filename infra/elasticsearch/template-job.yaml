@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: elasticsearch-template
+  labels:
+    app.kubernetes.io/name: elasticsearch-template
+    app.kubernetes.io/part-of: logsight
+spec:
+  backoffLimit: 20
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: elasticsearch-template
+        app.kubernetes.io/part-of: logsight
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: install-template
+          image: curlimages/curl:8.12.1
+          command:
+            - sh
+            - -c
+          args:
+            - |
+              set -eu
+              until curl --fail --silent "${ES_URL}/_cluster/health" >/dev/null; do
+                echo "Waiting for Elasticsearch..."
+                sleep 5
+              done
+              curl --fail --show-error --silent \
+                --request PUT \
+                --header "Content-Type: application/json" \
+                --data-binary @/template/index-template.json \
+                "${ES_URL}/_index_template/logs-ecom-template"
+          env:
+            - name: ES_URL
+              value: http://elasticsearch:9200
+          volumeMounts:
+            - name: index-template
+              mountPath: /template
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+      volumes:
+        - name: index-template
+          configMap:
+            name: elasticsearch-index-template

@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: logsight
+
+resources:
+  - namespace
+  - backend
+  - elasticsearch
+  - frontend
+  - ingress
+  - kibana
+  - logstash
+  - mongo
+  - redis
+
+images:
+  - name: logsight-backend
+    newName: logsight/backend
+    newTag: local
+  - name: logsight-frontend
+    newName: logsight/frontend
+    newTag: local

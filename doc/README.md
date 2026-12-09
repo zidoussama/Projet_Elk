@@ -9,6 +9,8 @@ pipeline documentation.
 
 - [Project overview](Project-Overview.md) — capabilities, architecture, local
   setup, and known deployment boundaries.
+- [Kubernetes deployment](../infra/README.md) — Kustomize manifests, secrets,
+  ingress, storage, and deployment assumptions.
 - [Current implementation](doc_api/CurrentImplementation.md) — the current
   data flow and implemented behavior, including limitations.
 - [Frontend documentation](doc_ui/README.md) — screens, navigation, and

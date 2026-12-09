@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: logstash
+  labels:
+    app.kubernetes.io/name: logstash
+    app.kubernetes.io/part-of: logsight
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: logstash
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: logstash
+        app.kubernetes.io/part-of: logsight
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: logstash
+          image: docker.elastic.co/logstash/logstash:9.1.4
+          ports:
+            - name: api
+              containerPort: 9600
+          env:
+            - name: LS_JAVA_OPTS
+              value: -Xms256m -Xmx256m
+            - name: ES_HOST
+              value: http://elasticsearch:9200
+            - name: LOG_DIR
+              value: /logs
+          volumeMounts:
+            - name: uploads
+              mountPath: /logs
+              readOnly: true
+            - name: logstash-data
+              mountPath: /usr/share/logstash/data
+            - name: pipeline-config
+              mountPath: /usr/share/logstash/pipeline
+              readOnly: true
+            - name: pipelines-list
+              mountPath: /usr/share/logstash/config/pipelines.yml
+              subPath: pipelines.yml
+              readOnly: true
+          startupProbe:
+            tcpSocket:
+              port: api
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: api
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: api
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 300m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1536Mi
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: upload-files
+        - name: logstash-data
+          persistentVolumeClaim:
+            claimName: logstash-data
+        - name: pipeline-config
+          configMap:
+            name: logstash-config
+            items:
+              - key: csv.conf
+                path: csv.conf
+              - key: json.conf
+                path: json.conf
+              - key: txt.conf
+                path: txt.conf
+        - name: pipelines-list
+          configMap:
+            name: logstash-config
+            items:
+              - key: pipelines.yml
+                path: pipelines.yml

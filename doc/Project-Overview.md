@@ -136,3 +136,5 @@ dev` run the Swagger-generation lifecycle script before starting the server.
 
 See the [documentation index](README.md) for detailed frontend, API,
 authentication, notification, and pipeline references.
+The [Kubernetes deployment guide](../infra/README.md) describes the current
+single-node Kubernetes baseline and its operational limitations.
