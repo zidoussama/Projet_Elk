@@ -21,9 +21,10 @@ exports.uploadFile = async (req, res) => {
         console.log("[UPLOAD] File:", file.originalname);
         console.log("[UPLOAD] Buffer size:", file.buffer.length);
 
-        const type = path.extname(file.originalname)
+        const extension = path.extname(file.originalname)
             .toLowerCase()
             .slice(1);
+        const type = extension === "jsonl" ? "json" : extension;
 
         console.log("[UPLOAD] Step 2: Creating MongoDB document");
 
@@ -31,7 +32,6 @@ exports.uploadFile = async (req, res) => {
             filename: path.basename(file.originalname),
             type,
             size: file.buffer.length,
-            content: file.buffer,
             status: "validated",
             uploadId: `u_${new Date().toISOString().slice(0, 10).replace(/-/g, "")}_${new mongoose.Types.ObjectId().toString().slice(-8)}`,
             sourceFormat: type,
@@ -47,7 +47,7 @@ exports.uploadFile = async (req, res) => {
 
         console.log("[UPLOAD] Step 4: Starting ingestion");
 
-        const ingestedFile = await processUploadedFile(newFile._id);
+        const ingestedFile = await processUploadedFile(newFile._id, file.buffer);
 
         console.log("[UPLOAD] Ingestion result:", ingestedFile.status);
 

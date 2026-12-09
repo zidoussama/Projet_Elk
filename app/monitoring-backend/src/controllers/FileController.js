@@ -1,6 +1,11 @@
 const path = require("node:path");
+const fs = require("node:fs/promises");
+const { createReadStream } = require("node:fs");
 const { File } = require("../Models/FilesModels");
-const { reconcileLogstashUploadsIfDue } = require("../services/fileIngestion");
+const {
+    getLogstashUploadPath,
+    reconcileLogstashUploadsIfDue
+} = require("../services/fileIngestion");
 const { parseFileListQuery } = require("../services/fileListing");
 
 exports.getFile = async (req, res) => {
@@ -21,7 +26,30 @@ exports.getFile = async (req, res) => {
             `attachment; filename="${path.basename(fileData.filename)}"`
         );
         res.setHeader("Content-Type", contentTypes[fileData.type]);
-        return res.send(fileData.content);
+        if (fileData.content) {
+            return res.send(fileData.content);
+        }
+
+        const storedPath = getLogstashUploadPath(fileData);
+        try {
+            await fs.access(storedPath);
+        } catch (error) {
+            if (error.code === "ENOENT") {
+                return res.status(404).json({ error: "Stored file content not found" });
+            }
+            throw error;
+        }
+
+        const stream = createReadStream(storedPath);
+        stream.on("error", (error) => {
+            console.error("Error streaming stored file:", error.message);
+            if (!res.headersSent) {
+                res.status(500).json({ error: "Internal server error while retrieving the file" });
+            } else {
+                res.destroy(error);
+            }
+        });
+        return stream.pipe(res);
     } catch (error) {
         console.error("Error retrieving file:", error.message);
         return res.status(500).json({

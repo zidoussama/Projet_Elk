@@ -1,6 +1,6 @@
 const path = require("node:path");
 
-const SUPPORTED_TYPES = new Set(["csv", "json", "txt"]);
+const SUPPORTED_TYPES = new Set(["csv", "json", "jsonl", "txt"]);
 const DEFAULT_MAX_FILE_SIZE_MB = 100;
 
 function getMaxFileSizeBytes() {
@@ -72,8 +72,8 @@ function validateLogFile(req, res, next) {
             });
         }
 
-        const type = path.extname(file.originalname).toLowerCase().slice(1);
-        if (!SUPPORTED_TYPES.has(type)) {
+        const extension = path.extname(file.originalname).toLowerCase().slice(1);
+        if (!SUPPORTED_TYPES.has(extension)) {
             return res.status(400).json({
                 error: "Unsupported file type. Accepted extensions are .csv, .json, and .txt"
             });
@@ -93,7 +93,7 @@ function validateLogFile(req, res, next) {
 
         const content = file.buffer.toString("utf8");
 
-        if (type === "json") {
+        if (extension === "json") {
             try {
                 JSON.parse(content);
             } catch {
@@ -103,7 +103,35 @@ function validateLogFile(req, res, next) {
             }
         }
 
-        if (type === "csv") {
+        if (extension === "jsonl") {
+            let lineNumber = 0;
+            let start = 0;
+
+            while (start < content.length) {
+                const newline = content.indexOf("\n", start);
+                const end = newline === -1 ? content.length : newline;
+                const line = content.slice(start, end).trim();
+                start = newline === -1 ? content.length : newline + 1;
+                if (!line) continue;
+
+                lineNumber += 1;
+                try {
+                    JSON.parse(line);
+                } catch {
+                    return res.status(400).json({
+                        error: `Invalid JSONL file: line ${lineNumber} is not valid JSON`
+                    });
+                }
+            }
+
+            if (lineNumber === 0) {
+                return res.status(400).json({
+                    error: "Invalid JSONL file: at least one JSON record is required"
+                });
+            }
+        }
+
+        if (extension === "csv") {
             const rows = parseCsvRows(content);
             if (rows.length === 0 || rows[0].every(value => value.trim() === "")) {
                 return res.status(400).json({

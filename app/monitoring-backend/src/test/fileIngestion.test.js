@@ -8,7 +8,8 @@ const {
     buildDocuments,
     parseCsvRows,
     getLogstashFileSize,
-    reconcileLogstashUploads
+    reconcileLogstashUploads,
+    writeLogstashUpload
 } = require("../services/fileIngestion");
 
 function createFile(type, content) {
@@ -65,6 +66,35 @@ describe("file ingestion documents", () => {
 });
 
 describe("Logstash upload size reconciliation", () => {
+    it("writes upload content larger than the Mongo BSON document limit to disk", async () => {
+        const uploadId = "u_20261201_large";
+        const filename = "logs.jsonl";
+        const watchDir = await fs.mkdtemp(path.join(os.tmpdir(), "elk-upload-large-"));
+        const previousWatchDir = process.env.LOGSTASH_WATCH_DIR;
+        const content = Buffer.alloc(16 * 1024 * 1024 + 1, 0x61);
+        const file = {
+            _id: new mongoose.Types.ObjectId(),
+            uploadId,
+            filename,
+            type: "json"
+        };
+
+        try {
+            process.env.LOGSTASH_WATCH_DIR = watchDir;
+            await writeLogstashUpload(file, content);
+
+            const stats = await fs.stat(path.join(watchDir, `${uploadId}_${filename}`));
+            expect(stats.size).toBe(content.length);
+        } finally {
+            if (previousWatchDir === undefined) {
+                delete process.env.LOGSTASH_WATCH_DIR;
+            } else {
+                process.env.LOGSTASH_WATCH_DIR = previousWatchDir;
+            }
+            await fs.rm(watchDir, { recursive: true, force: true });
+        }
+    });
+
     it("reads the source file size and uses a non-destructive size update", async () => {
         const uploadId = "u_20261201_abcd";
         const filename = "logs.csv";

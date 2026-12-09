@@ -15,18 +15,15 @@ import {
 import { getUploadedFiles, previewLogFile, uploadLogFile } from '../../api/api'
 import AppBar from '../components/appbar'
 import Footer from '../components/footer'
-import type {
-  LogFileFormat,
-  UploadedFile,
-} from '../files/types'
+import type { UploadedFile } from '../files/types'
 import type { UploadPreviewResponse } from './types'
 import './fileuploadpage.css'
 
 const MAX_FILE_SIZE_MB = 100
 const FILES_QUERY_KEY = ['uploaded-files']
 
-function isLogFileFormat(format: string | undefined): format is LogFileFormat {
-  return format === 'csv' || format === 'json' || format === 'txt'
+function isSupportedLogFileFormat(format: string | undefined): boolean {
+  return format === 'csv' || format === 'json' || format === 'jsonl' || format === 'txt'
 }
 
 function getErrorMessage(error: unknown): string {
@@ -107,9 +104,9 @@ function UploadPage() {
     if (!file) return
 
     const extension = file.name.split('.').pop()?.toLowerCase()
-    if (!isLogFileFormat(extension)) {
+    if (!isSupportedLogFileFormat(extension)) {
       setSelectedFile(null)
-      setPreviewError('Choose a CSV, JSON, or TXT log file.')
+      setPreviewError('Choose a CSV, JSON, JSONL, or TXT log file.')
       if (inputRef.current) inputRef.current.value = ''
       return
     }
@@ -165,6 +162,7 @@ function UploadPage() {
               <div className="upload-format-list" aria-label="Accepted file types">
                 <span>CSV</span>
                 <span>JSON</span>
+                <span>JSONL</span>
                 <span>TXT</span>
               </div>
             </div>
@@ -175,8 +173,8 @@ function UploadPage() {
             ref={inputRef}
             className="upload-file-input"
             type="file"
-            accept=".csv,.json,.txt"
-            aria-label="Choose a CSV, JSON, or TXT log file"
+            accept=".csv,.json,.jsonl,.txt"
+            aria-label="Choose a CSV, JSON, JSONL, or TXT log file"
             onChange={(event) => chooseFile(event.target.files?.[0])}
           />
 
@@ -206,7 +204,7 @@ function UploadPage() {
                 <span className="upload-drop-copy">
                   or <span className="upload-browse-link">browse from your computer</span>
                 </span>
-                <span className="upload-supported">Supported formats: .csv, .json, .txt</span>
+                <span className="upload-supported">Supported formats: .csv, .json, .jsonl, .txt</span>
               </>
             )}
           </button>

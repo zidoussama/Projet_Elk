@@ -61,8 +61,12 @@ function buildDocuments(file) {
     };
 
     if (file.type === "json") {
-        const parsed = JSON.parse(content);
-        const records = Array.isArray(parsed) ? parsed : [parsed];
+        const records = path.extname(file.filename || "").toLowerCase() === ".jsonl"
+            ? content.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line))
+            : (() => {
+                const parsed = JSON.parse(content);
+                return Array.isArray(parsed) ? parsed : [parsed];
+            })();
         return records.map(record => ({
             ...common,
             ...normalizeLogRecord(record),
@@ -110,6 +114,12 @@ function getLogstashWatchDirectory() {
         path.resolve(__dirname, "../../../../docker/elk/logs");
 }
 
+function getLogstashUploadPath(file) {
+    const uploadId = file.uploadId || `u_${file._id.toString()}`;
+    const filename = path.basename(`${uploadId}_${path.basename(file.filename)}`);
+    return path.join(getLogstashWatchDirectory(), filename);
+}
+
 async function getLogstashFileSize(uploadId, filename) {
     const filePath = path.join(
         getLogstashWatchDirectory(),
@@ -127,7 +137,7 @@ async function getLogstashFileSize(uploadId, filename) {
     }
 }
 
-async function processUploadedFile(fileId) {
+async function processUploadedFile(fileId, uploadedContent) {
     const file = await File.findById(fileId);
     if (!file) {
         throw new Error("Uploaded file record not found");
@@ -141,7 +151,7 @@ async function processUploadedFile(fileId) {
     await file.save();
 
     try {
-        await writeLogstashUpload(file);
+        await writeLogstashUpload(file, uploadedContent);
         return file;
     } catch (error) {
         file.status = "failed";
@@ -154,20 +164,24 @@ async function processUploadedFile(fileId) {
     }
 }
 
-async function writeLogstashUpload(file) {
+async function writeLogstashUpload(file, uploadedContent) {
     const watchDir = getLogstashWatchDirectory();
     await fs.mkdir(watchDir, { recursive: true });
 
-    const filename = path.basename(file.filename);
-    const finalName = `${file.uploadId}_${filename}`;
-    const finalPath = path.join(watchDir, finalName);
+    const finalPath = getLogstashUploadPath(file);
+    const finalName = path.basename(finalPath);
     const tempPath = path.join(
         watchDir,
         `.${finalName}.${process.pid}.${Date.now()}.tmp`
     );
 
-    let content = file.content;
-    if (file.type === "json") {
+    let content = uploadedContent || file.content;
+    if (!Buffer.isBuffer(content)) {
+        throw new Error("Uploaded file content is unavailable");
+    }
+
+    if (file.type === "json" &&
+        path.extname(file.filename).toLowerCase() !== ".jsonl") {
         const parsed = JSON.parse(content.toString("utf8"));
         if (Array.isArray(parsed)) {
             content = Buffer.from(
@@ -355,6 +369,7 @@ module.exports = {
     parseCsvRows,
     getLogstashFileSize,
     getLogstashWatchDirectory,
+    getLogstashUploadPath,
     processUploadedFile,
     reconcileUploadedFile,
     reconcileLogstashUploads,

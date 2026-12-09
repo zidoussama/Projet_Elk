@@ -5,21 +5,47 @@ const { normalizeLogRecord } = require("../utils/logLevel");
 
 const PREVIEW_SIZE = 10;
 
+function getLinePreview(content) {
+    const preview = [];
+    let lineCount = 0;
+    let start = 0;
+
+    while (start < content.length) {
+        const newline = content.indexOf("\n", start);
+        const end = newline === -1 ? content.length : newline;
+        const line = content.slice(start, end).trim();
+        start = newline === -1 ? content.length : newline + 1;
+
+        if (line) {
+            lineCount += 1;
+            if (preview.length < 10) {
+                preview.push(line);
+            }
+        }
+    }
+
+    return { preview, lineCount };
+}
+
 function buildFilePreview(file) {
     const content = file.buffer.toString("utf8");
-    const type = path.extname(file.originalname).toLowerCase().slice(1);
-    const lines = type === "json"
-        ? (Array.isArray(JSON.parse(content))
-            ? JSON.parse(content).map(record => JSON.stringify(record))
-            : [JSON.stringify(JSON.parse(content))])
-        : content.split(/\r?\n/).filter(line => line.trim() !== "");
+    const extension = path.extname(file.originalname).toLowerCase().slice(1);
+    const type = extension === "jsonl" ? "json" : extension;
+    const linePreview = extension === "json"
+        ? (() => {
+            const parsed = JSON.parse(content);
+            const records = Array.isArray(parsed) ? parsed : [parsed];
+            const lines = records.map(record => JSON.stringify(record));
+            return { preview: lines.slice(0, 10), lineCount: lines.length };
+        })()
+        : getLinePreview(content);
 
     return {
         filename: path.basename(file.originalname),
         type,
         size: file.buffer.length,
-        lineCount: lines.length,
-        preview: lines.slice(0, 10),
+        lineCount: linePreview.lineCount,
+        preview: linePreview.preview,
         validation: {
             valid: true,
             message: "File validation succeeded"

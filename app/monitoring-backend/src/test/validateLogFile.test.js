@@ -36,6 +36,38 @@ describe("validateLogFile middleware", () => {
         expect(called).toBe(true);
     });
 
+    it("accepts newline-delimited JSON records", () => {
+        const req = {
+            file: {
+                originalname: "logs.jsonl",
+                buffer: Buffer.from('{"message":"first"}\n{"message":"second"}\n')
+            }
+        };
+        const res = createResponse();
+        let called = false;
+
+        validateLogFile(req, res, () => {
+            called = true;
+        });
+
+        expect(called).toBe(true);
+    });
+
+    it("rejects malformed JSONL with the failing line number", () => {
+        const req = {
+            file: {
+                originalname: "logs.jsonl",
+                buffer: Buffer.from('{"message":"first"}\nnot-json\n')
+            }
+        };
+        const res = createResponse();
+
+        validateLogFile(req, res, () => {});
+
+        expect(res.statusCode).toBe(400);
+        expect(res.body.error).toContain("line 2");
+    });
+
     it("rejects invalid JSON with a clear error", () => {
         const req = {
             file: {

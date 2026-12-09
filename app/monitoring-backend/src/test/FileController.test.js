@@ -30,4 +30,21 @@ describe("file preview", () => {
             '{"message":"two"}'
         ]);
     });
+
+    it("returns only the first ten JSONL records without splitting the whole file", () => {
+        const content = Array.from(
+            { length: 12 },
+            (_, index) => JSON.stringify({ message: `line ${index + 1}` })
+        ).join("\n");
+
+        const preview = buildFilePreview({
+            originalname: "logs.jsonl",
+            buffer: Buffer.from(content)
+        });
+
+        expect(preview.type).toBe("json");
+        expect(preview.preview).toHaveLength(10);
+        expect(preview.lineCount).toBe(12);
+        expect(preview.preview[0]).toBe('{"message":"line 1"}');
+    });
 });
