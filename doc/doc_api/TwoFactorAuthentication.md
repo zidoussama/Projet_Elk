@@ -90,6 +90,10 @@ After successful verification, `twoFactorEnabled` becomes `true`. Store the
 backup codes securely; they are recovery credentials and should not be logged
 or returned again unnecessarily.
 
+The frontend account-security settings provide this enrollment flow, including
+the QR code, first-code verification, and recovery-code display. A successful
+transition to enabled creates a `TWO_FACTOR_ENABLED` in-app notification.
+
 ## Two-factor sign-in flow
 
 ### 1. Sign in normally
@@ -125,6 +129,12 @@ POST http://localhost:3000/api/auth/two-factor/verify-totp
 If verification succeeds, Better Auth creates the authenticated session cookie.
 Set `trustDevice` to `true` only on a device that should skip future challenges
 for the configured trusted-device period.
+
+In the frontend, the login page displays a six-digit authenticator-code dialog
+when the sign-in response requests TOTP. The dialog calls
+`POST /api/auth/two-factor/verify-totp`; the frontend completes login and sets
+its navigation marker only after verification succeeds. The current login
+dialog does not expose backup-code verification.
 
 ## Backup-code sign-in
 
@@ -183,6 +193,10 @@ POST http://localhost:3000/api/auth/two-factor/disable
 }
 ```
 
+A successful disable operation creates a `TWO_FACTOR_DISABLED` in-app
+notification. Failed attempts and updates that do not change the 2FA state do
+not create these notifications.
+
 ## Two-factor endpoints enabled
 
 All routes are relative to `http://localhost:3000/api/auth`:
@@ -200,6 +214,11 @@ All routes are relative to `http://localhost:3000/api/auth`:
 
 This project uses TOTP. Email/SMS OTP is not configured because no OTP delivery
 provider has been added.
+
+These security notifications are persisted in the notification center and may
+also be delivered in realtime through the authenticated Socket.IO connection.
+They are not sent by email. See [NotificationRoutes.md](NotificationRoutes.md)
+for the event and delivery contract.
 
 ## Security notes
 

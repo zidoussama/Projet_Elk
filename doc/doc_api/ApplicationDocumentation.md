@@ -449,7 +449,7 @@ configuration for completed behavior:
 - [Backend environment template](../../app/monitoring-backend/.env.example)
 - [Backend ESLint configuration](../../app/monitoring-backend/eslint.config.mjs)
 - [Backend test configuration](../../app/monitoring-backend/vitest.config.js)
-- [Backend utility test](../../app/monitoring-backend/src/utils/math.test.js)
+- [Backend utility test](../../app/monitoring-backend/src/test/math.test.js)
 - [ELK composition](../../docker/elk/docker-compose.yml)
 - [Elasticsearch index template](../../docker/elk/elasticsearch/index-template.json)
 - [Logstash pipeline registry](../../docker/elk/logstash/config/pipelines.yml)

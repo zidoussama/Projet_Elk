@@ -1,138 +1,124 @@
 # LogSight — Current Implementation
 
-**Scope:** Current application behavior in `app/` and local ELK development
-configuration in `docker/elk/`.
+This document describes behavior verified in the current frontend, backend, and
+local ELK configuration. The [project overview](../Project-Overview.md) gives a
+shorter architecture and setup guide.
 
-## Summary
+## Architecture and data flow
 
-LogSight consists of a React/TypeScript frontend, an Express backend, MongoDB
-metadata storage, Elasticsearch log storage and search, and a Docker Compose ELK
-stack. The frontend calls the backend through `/api`; in local Vite development,
-those requests are proxied to `http://localhost:3000`.
-
-The Kibana dashboard is embedded in the frontend at `#kibana`. The dashboard
-itself is a saved object in the local Kibana service, not a dashboard definition
-tracked in this repository.
-
-## Components and responsibilities
-
-| Component | Responsibility |
+| Component | Current responsibility |
 |---|---|
-| React frontend | Login, dashboard, uploaded files, log search, Kibana iframe |
-| Express backend | Better Auth, authenticated API routes, file operations, search and dashboard statistics |
-| MongoDB | Better Auth data and uploaded-file metadata/content |
-| Elasticsearch | Indexed log documents and aggregations queried by the backend and Kibana |
-| Logstash | Reads CSV, JSON Lines, and text inputs and indexes normalized events |
+| React + TypeScript frontend | Login, dashboard, file upload/list, log search, persistent search history, account settings, notifications, and Kibana iframe |
+| Express backend | Better Auth, authenticated custom APIs, file operations, search, dashboard aggregations, and Socket.IO |
+| MongoDB | Better Auth records, uploaded-file records/content, persistent search history, and notifications |
+| Elasticsearch | Indexed log events, search results, and dashboard aggregations |
+| Logstash | Reads uploaded files from its watched directory and indexes normalized events |
 | Kibana | Local dashboard and interactive exploration of indexed events |
+| Redis | Backend cache/queue dependency used by supporting services |
 
-The complete route list is in [RouteDocumentation.md](RouteDocumentation.md).
-Frontend entry points and page behavior are described in the
-[UI documentation](../doc_ui/README.md).
+During local development, Vite proxies `/api` and `/socket.io` to
+`http://localhost:3000`. The Kibana dashboard is embedded at `#kibana`; its
+saved objects currently reside in the local Kibana instance rather than in this
+repository.
 
-## Frontend routes
+## Frontend navigation
 
-`src/App.tsx` uses hash-based route selection rather than React Router:
+`app/Monitoring-frontend/src/App.tsx` selects screens by URL hash:
 
 | Hash | Screen |
 |---|---|
 | empty, `#`, `#dashboard` | Dashboard |
-| `#login` | Login screen when the frontend routing marker is absent |
+| unauthenticated | Login screen |
 | `#upload` | Log-file upload |
 | `#files` | Uploaded-file list |
 | `#search` | Log search and browser-local recent searches |
+| `#history` | Persistent per-user search history |
 | `#kibana` | Embedded Kibana dashboard |
+| `#settings` | Personal account settings |
+| `#password-security` | Password and two-factor settings |
+| `#sessions` | Session management |
+| `#metrics` | Not routed; displays the not-found page |
 
-The AppBar also displays `#history` and `#metrics` links. `#history` currently
-opens a placeholder page; the full history feature is not implemented.
-`#metrics` is not routed yet.
+The client-side `sessionActive` cookie controls navigation only. Protected
+backend operations independently validate the Better Auth session.
 
-## Authentication flow
+## Authentication and authorization
 
-Better Auth is configured in `app/monitoring-backend/src/Auth/auth.js` and
-mounted under `/api/auth`. Sign-in establishes a Better Auth session cookie.
-The frontend Axios client uses `withCredentials: true`, allowing the browser to
-send that cookie to same-origin `/api` requests.
+Better Auth is composed from focused modules under
+`app/monitoring-backend/src/Auth/` and mounted under `/api/auth`. The backend
+uses MongoDB for Better Auth persistence. New accounts default to `analyst`;
+`admin` is the elevated role. Startup migrates legacy `user` and `devops` roles
+to `analyst`, `administrator` to `admin`, and assigns `analyst` to users with no
+role.
 
-The custom API middleware uses Better Auth's `auth.api.getSession()` to validate
-the request cookie. It attaches the session user as `req.user` and the session
-record as `req.authSession`. The `sessionActive` cookie used by the React app is
-only a client-side navigation marker; it is not the credential used by the API.
+The frontend uses the Better Auth session cookie for API requests. Custom API
+middleware calls `auth.api.getSession()` and attaches `req.user` and
+`req.authSession`. The custom routes documented as protected authenticate the
+session but do not apply role checks. `GET /api/logs/stream` is a current
+exception and does not use this middleware.
 
-Most custom API routes require a valid session. The current `/api/logs/stream`
-SSE route does not use this middleware; see the route catalog and
-[Authentication.md](Authentication.md).
+The login flow supports a six-digit TOTP verification dialog when Better Auth
+returns a TOTP challenge. TOTP enrollment and recovery-code management are
+available in account security settings.
 
-## Log ingestion and data model
+Password-reset email delivery is implemented through Nodemailer and requires
+SMTP configuration. Successful password changes create an in-app notification;
+password-change email delivery is not implemented.
 
-CSV, JSON Lines, and text inputs are handled by Logstash pipelines in
-`docker/elk/logstash/pipeline/`. Valid records are indexed into `logs-ecom-*`;
-the Elasticsearch mapping is defined in
-`docker/elk/elasticsearch/index-template.json`.
+## File ingestion and log search
 
-The mock generator includes commerce data and additional operational fields:
-HTTP method/route/status, latency, request/trace/span IDs, service version,
-hostname, deployment region, and structured error details. The generator,
-pipelines, and mappings must stay aligned when fields change. Refer to
-[PiplineDoc.md](PiplineDoc.md) for field and pipeline details.
+The upload API accepts validated CSV, JSON/JSONL, and text files. Upload records
+and content are persisted in MongoDB; ingestion writes a file into the Logstash
+watch directory, where Logstash processes it for indexing into the
+`logs-ecom-*` Elasticsearch pattern. File status endpoints report ingestion
+progress. The index template and pipelines are described in
+[PiplineDoc.md](PiplineDoc.md).
 
-## Search and dashboards
+`GET /api/logs/search` searches Elasticsearch with optional text, level,
+service, date-range, pagination, and sort parameters. Results are returned in
+pages of 20. The frontend's separate "Recent searches" list stores up to five
+successful searches in browser `localStorage`.
 
-- `GET /api/logs/search` runs filtered and paginated Elasticsearch searches.
-- The Search page records up to five recent successful searches in browser
-  `localStorage`; this history is currently local to the browser and is not
-  persisted per user in MongoDB.
-- `GET /api/dashboard/stats` supplies the native frontend dashboard metrics.
-- Kibana contains a separate operations/commerce dashboard with log and commerce
-  charts. The frontend embeds the dashboard at `#kibana`.
-- Dashboard and visualization saved objects currently live in Kibana. To move
-  the dashboard to another Kibana instance, export/import the saved objects and
-  ensure the target has a compatible data view for `logs-ecom-*`.
+Persistent search history is a separate MongoDB-backed feature. Successful
+search criteria and result counts are stored per user; repeated identical
+criteria update the existing entry. The `#history` page lists five entries per
+page and can rerun a saved search. The API supports clearing history, but the
+current page does not provide a clear-history control.
 
-## Local development
+## Dashboard and Kibana
 
-Start the backend from `app/monitoring-backend` after configuring its `.env`:
+- `GET /api/dashboard/stats` supplies the frontend dashboard aggregations.
+- The dashboard also retrieves recent logs from `GET /api/logs/search`; its
+  displayed "Live data" status is backed by polling, not a live log stream.
+- Kibana contains a separate operations/commerce dashboard using the
+  `logs-ecom-*` data view. Saved objects are not provisioned or versioned in
+  the repository, and the frontend iframe URL is currently hard-coded for
+  local development.
 
-```powershell
-npm run dev
-```
+## Notifications
 
-Start the frontend from `app/Monitoring-frontend`:
+Notification records are stored in MongoDB and scoped to the Better Auth user.
+The API supports listing, unread counts, marking one/all read, and deletion.
+Socket.IO authenticates the Better Auth cookie and sends events to a private
+user room. The frontend notification center displays the unread badge and
+supports read/delete actions.
 
-```powershell
-npm run dev
-```
+Currently connected event producers create in-app notifications for successful
+password changes and successful TOTP enable/disable transitions. The model
+also defines import, critical-log, and system event types, but automatic
+producers for those events are not currently wired. Notification email delivery
+is not implemented. See [NotificationRoutes.md](NotificationRoutes.md).
 
-Start the ELK stack from `docker/elk`:
+## Local development and known boundaries
 
-```powershell
-docker compose up -d
-```
+Start the backend from `app/monitoring-backend` with `npm run dev`, the frontend
+from `app/Monitoring-frontend` with `npm run dev`, and local ELK services from
+`docker/elk` with `docker compose up -d`. The backend requires configured
+MongoDB and Better Auth settings; Redis, Elasticsearch, and Logstash/Kibana
+must be available for their dependent features.
 
-Local endpoints:
-
-| Service | Address |
-|---|---|
-| Frontend | `http://localhost:5173` |
-| Backend | `http://localhost:3000` |
-| Better Auth API | `http://localhost:3000/api/auth` |
-| Elasticsearch | `http://localhost:9200` |
-| Kibana | `http://localhost:5601` |
-
-The Vite proxy forwards `/api` to the backend. The Kibana iframe uses
-`http://localhost:5601`, so it works only when Kibana is running and reachable
-from the user's browser at that address.
-
-## Known gaps and limitations
-
-1. The separate Figma-style search-history feature is not implemented. Current
-   recent searches are a five-entry browser-local list, and `#history` only
-   displays a placeholder.
-2. The `#metrics` navigation destination is not routed.
-3. `/api/logs/stream` is not protected by the session middleware, unlike the
-   other custom routes documented as protected.
-4. The frontend's `sessionActive` marker is not a server-verified session state;
-   API requests are still protected by Better Auth session validation.
-5. Kibana dashboard saved objects are not provisioned or versioned in the
-   repository, and the iframe URL is currently hard-coded to localhost.
-6. `docker/elk/docker-compose.yml` disables Elasticsearch security. Keep this
-   stack local until security and deployment configuration are added.
+The local Compose configuration disables Elasticsearch security and is for
+development only. The frontend Nginx image does not proxy `/api` or
+`/socket.io`; a deployment routing layer must forward those paths. The
+`#metrics` link is visible but not routed, the history page has no clear action,
+and `/api/logs/stream` currently lacks session middleware.

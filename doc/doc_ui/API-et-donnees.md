@@ -44,12 +44,41 @@ dashboard affiche au plus six éléments de `results`.
 `searchLogs()` appelle `GET /api/logs/search` avec les filtres texte, niveau,
 service, dates, page et ordre de tri. La page Search utilise aussi la propriété
 `services` de la réponse pour remplir le filtre Service. La recherche retourne
-au plus 50 résultats par page.
+20 résultats par page côté backend.
 
 Les réponses complètes, filtres et règles de recherche sont documentés dans
 [LogSearchRoute.md](../doc_api/LogSearchRoute.md). Les recherches récentes
 affichées sur cette page sont stockées côté navigateur dans `localStorage`; il
-n’existe pas actuellement d’API d’historique.
+n’existe pas de synchronisation de cette liste locale.
+
+## Historique persistant
+
+La page `#history` utilise `GET /api/logs/search-history?page=...` pour afficher
+les critères sauvegardés du compte courant. Après une recherche réussie,
+`POST /api/logs/search-history` enregistre ou met à jour ses critères et le
+nombre de résultats. L’API expose aussi
+`POST /api/logs/search-history/:id/run` et
+`DELETE /api/logs/search-history`; le contrôle de suppression n’est pas présent
+dans l’interface actuelle.
+
+La page Search garde en parallèle jusqu’à cinq recherches récentes dans
+`localStorage` sous la clé `logsight.recent-searches`. Cette liste locale est
+distincte de l’historique persistant. Voir
+[Recherche et historique](Recherche-et-historique.md) et
+[l’API d’historique](../doc_api/SearchHistoryRoute.md).
+
+## Notifications
+
+Le centre dans l’AppBar appelle les endpoints `GET /api/notifications`,
+`GET /api/notifications/unread-count`, `PATCH /api/notifications/:id/read`,
+`PATCH /api/notifications/read-all` et `DELETE /api/notifications/:id`.
+L’application ouvre également une connexion Socket.IO authentifiée par la
+session Better Auth pour recevoir les nouveaux événements et changements d’état.
+Les notifications sont associées à l’utilisateur connecté.
+
+Les appels HTTP et événements socket sont détaillés dans
+[NotificationRoutes.md](../doc_api/NotificationRoutes.md) et
+[Notifications](Notifications.md).
 
 ## Endpoints consommés par l’authentification
 
@@ -66,6 +95,10 @@ TanStack Query utilise les clés `['dashboard', 'stats']` et
 secondes. Le bouton Refresh appelle `refetch()` sur les deux requêtes en
 parallèle. L’état d’erreur est conservé séparément pour les statistiques et les
 logs afin que l’échec d’une requête puisse être affiché dans sa section.
+
+La page de l’historique persistant utilise une clé de requête par numéro de
+page. Le socket de notification met à jour la cloche et la liste affichée sans
+attendre un rafraîchissement périodique.
 
 ## Types
 

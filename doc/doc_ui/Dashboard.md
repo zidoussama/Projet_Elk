@@ -13,13 +13,17 @@ L’en-tête affiche la marque LogSight, une navigation et un résumé de compte
 L’élément « Dashboard » est actif par défaut. Les autres entrées sont
 « Upload », « Files », « Search », « History » et « Kibana ».
 
-Les entrées « Upload », « Files », « Search » et « Kibana » pointent vers des
-écrans montés par `App.tsx`. « History » et « metrics » pointent vers des hashes
-qui ne sont pas routés actuellement et rendent la page 404. La liste détaillée
-des écrans se trouve dans [Architecture](Architecture.md).
-Les informations de compte utilisent par défaut le nom « Alex Morgan » et le
-rôle « Analyst »; l’avatar est calculé à partir des initiales. Aucun
-chargement du compte courant n’est effectué dans ce composant.
+Les entrées « Upload », « Files », « Search », « History » et « Kibana » pointent
+vers des écrans montés par `App.tsx`. « History » affiche l’historique persistant
+des recherches. « metrics » est encore un hash non routé et rend la page 404.
+La liste détaillée des écrans se trouve dans [Architecture](Architecture.md).
+L’AppBar charge le compte courant via l’API de session et affiche son nom, son
+rôle, son adresse e-mail et son avatar si disponible. Le rôle affiché est
+formaté à partir des rôles actifs `analyst` et `admin`.
+
+L’icône de cloche ouvre le [centre de notifications](Notifications.md). Le
+compteur rouge affiche le nombre de notifications non lues; les notifications
+nouvelles peuvent aussi être reçues en temps réel par Socket.IO.
 
 ## En-tête de page et actualisation
 

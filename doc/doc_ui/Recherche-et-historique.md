@@ -10,7 +10,7 @@ Il permet de rechercher les événements indexés selon :
 - le niveau (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`);
 - le service;
 - une plage de dates et heures;
-- une pagination de 50 résultats par page, triés par défaut du plus récent au
+- une pagination de 20 résultats par page, triés par défaut du plus récent au
   plus ancien.
 
 L'interface fournit également des exemples de syntaxe, les services disponibles,
@@ -24,7 +24,7 @@ booléens et `field:value`. La liste effective des champs recherchables et la
 réponse sont documentées dans
 [LogSearchRoute.md](../doc_api/LogSearchRoute.md).
 
-## Historique récent actuel
+## Historique récent local
 
 Le panneau « Recent searches » de l'écran Search est actuellement un historique
 local au navigateur :
@@ -37,20 +37,24 @@ local au navigateur :
   entrée;
 - relancer une entrée restaure ses filtres et exécute à nouveau la recherche.
 
-Cet historique n'est pas envoyé au backend et ne se synchronise pas entre
-navigateurs ou appareils. Il n'existe actuellement ni collection MongoDB dédiée
-à l'historique, ni API d'historique, ni page séparée avec « Clear history ».
+Cette liste n'est pas synchronisée entre navigateurs ou appareils. Elle reste
+distincte de l'historique persistant décrit ci-dessous.
 
-## Écart avec la maquette Figma
+## Historique persistant par utilisateur
 
-La maquette « Search history » présente une page distincte avec une requête,
-des filtres résumés, un nombre de résultats, une heure de recherche, un bouton
-« Run again » et une action « Clear history ». Cette expérience constitue une
-évolution à réaliser; elle n'est pas encore présente dans le code.
+La page `#history` affiche les recherches persistées en MongoDB pour l'utilisateur
+connecté. Une recherche réussie enregistre les critères et le nombre de
+résultats; des critères identiques mettent à jour l'entrée existante et son
+horodatage au lieu de créer un doublon. Les dates, le texte, le niveau et le
+service sont conservés afin de permettre une relance.
 
-Pour la rendre persistante par utilisateur, le backend devra stocker les
-critères de recherche et les métadonnées (par exemple `userId`, filtres,
-`resultCount`, `searchedAt`) dans MongoDB. Il faudra conserver les critères
-complets, y compris les dates exactes ou la définition d'une plage relative,
-afin de pouvoir relancer fidèlement la recherche. Les documents de logs eux-mêmes
-restent dans Elasticsearch et ne doivent pas être recopiés dans l'historique.
+La page présente cinq entrées par page, avec filtres résumés, total de résultats,
+date de dernière recherche et bouton « Run again ». La relance envoie
+`POST /api/logs/search-history/:id/run`, exécute la recherche, puis revient à
+`#search` avec les résultats et critères sauvegardés. Les logs restent dans
+Elasticsearch; seuls les critères et métadonnées sont stockés dans MongoDB.
+
+Le backend expose `DELETE /api/logs/search-history` pour effacer l'historique,
+mais la page actuelle ne propose pas de bouton « Clear history ». Les endpoints,
+schémas et erreurs sont documentés dans
+[SearchHistoryRoute.md](../doc_api/SearchHistoryRoute.md).

@@ -26,6 +26,15 @@ Authentication and Better Auth plugin routes are documented separately in
 | `DELETE` | `/api/logs/:id` | Better Auth session required | [Delete a log file](LogFileDeleteRoute.md) |
 | `GET` | `/api/logs/search` | Better Auth session required | [Search logs](LogSearchRoute.md) |
 | `GET` | `/api/logs/search/export` | Better Auth session required | [Export logs](LogExportRoute.md) |
+| `POST` | `/api/logs/search-history` | Better Auth session required | [Save search history](SearchHistoryRoute.md) |
+| `GET` | `/api/logs/search-history` | Better Auth session required | [List search history](SearchHistoryRoute.md) |
+| `DELETE` | `/api/logs/search-history` | Better Auth session required | [Clear search history](SearchHistoryRoute.md) |
+| `POST` | `/api/logs/search-history/:id/run` | Better Auth session required | [Rerun a saved search](SearchHistoryRoute.md) |
+| `GET` | `/api/notifications` | Better Auth session required | [List notifications](NotificationRoutes.md) |
+| `GET` | `/api/notifications/unread-count` | Better Auth session required | [Get unread notification count](NotificationRoutes.md) |
+| `PATCH` | `/api/notifications/:id/read` | Better Auth session required | [Mark a notification as read](NotificationRoutes.md) |
+| `PATCH` | `/api/notifications/read-all` | Better Auth session required | [Mark all notifications as read](NotificationRoutes.md) |
+| `DELETE` | `/api/notifications/:id` | Better Auth session required | [Delete a notification](NotificationRoutes.md) |
 
 ## Cross-cutting behavior
 
@@ -33,9 +42,14 @@ Authentication and Better Auth plugin routes are documented separately in
 - File endpoints accept only `csv`, `json`, and `txt` files.
 - Uploaded files are persisted in MongoDB and indexed through the ELK pipeline.
 - Log search and dashboard routes read from the `logs-ecom-*` Elasticsearch index pattern.
-- Error responses use a JSON object with an `error` property.
+- Search-history and notification records are scoped to the authenticated user.
+- Error responses use endpoint-specific JSON bodies; most custom controllers
+  return an `error` property, while authentication middleware may return
+  `message`.
 - Authentication on the listed protected routes validates a Better Auth session;
   it does not enforce application roles.
 - `/api/logs/stream` is the documented exception and currently has no session
   middleware.
+- The Socket.IO notification connection is also authenticated with the Better
+  Auth session; its events are documented in [NotificationRoutes.md](NotificationRoutes.md).
 - See [Authentication](Authentication.md) for the middleware flow and setup.

@@ -7,11 +7,12 @@
 | `src/index.css` | Police, couleurs de base, dimensions globales et héritage typographique des boutons/champs |
 | `src/App.css` | Import de Tailwind et styles de connexion/réinitialisation |
 | `src/pages/dashboard/dashboard.css` | Grille du dashboard, cartes, graphiques, tableau et responsive |
-| `src/pages/dashboard/components/shell.css` | Barre de navigation, marque, compte et pied de page |
+| `src/pages/components/shell.css` | Barre de navigation, marque, compte et pied de page |
+| `src/pages/components/notification.css` | Cloche, badge et panneau des notifications |
 
 Tailwind CSS est importé dans `App.css` et `shell.css`. La présentation du
-dashboard et de l’authentification comporte également des règles CSS locales
-classiques.
+dashboard, des notifications et de l’authentification comporte également des
+règles CSS locales classiques.
 
 ## Responsive
 
@@ -30,14 +31,15 @@ de la navigation et du tableau. Les détails de l’écran sont dans
 - La navigation et les sections possèdent des libellés accessibles; l’élément
   actif du menu expose `aria-current="page"`.
 - Le graphique de présentation de connexion possède des textes alternatifs SVG.
-- Le dialogue de réinitialisation annonce son titre et sa description avec des
-  attributs ARIA.
+- Les dialogues de réinitialisation et de vérification 2FA exposent leur titre
+  et leur description via des attributs ARIA.
 
 ## Configuration Vite
 
 `vite.config.ts` active les plugins React et Tailwind. Le serveur de
 développement proxifie les requêtes `/api` vers `http://localhost:3000` et
-applique `changeOrigin`.
+applique `changeOrigin`. Il proxifie aussi `/socket.io` vers le backend, avec
+la prise en charge WebSocket nécessaire aux notifications.
 
 ## Construction Docker et Nginx
 
@@ -47,11 +49,12 @@ Le `dockerfile` utilise deux étapes:
    `npm run build`;
 2. l’image `nginx:alpine` sert le contenu du répertoire `dist` sur le port 80.
 
-`nginx.conf` sert `index.html` pour les chemins non trouvés afin de permettre
-le fallback SPA. Cette configuration ne contient pas de bloc `location /api`
-ni de proxy vers le backend. Pour que les appels frontend `/api/...` atteignent
-le service en production, un proxy API doit donc être fourni par une autre
-couche d’infrastructure ou ajouté à la configuration de déploiement.
+`nginx.conf` sert `index.html` pour les chemins non trouvés afin de permettre le
+fallback SPA. Cette configuration ne contient pas de bloc `location /api`
+ni de proxy `/socket.io` vers le backend. Pour que les appels HTTP `/api/...`
+et les connexions temps réel `/socket.io` atteignent le backend en production,
+un proxy doit être fourni par une autre couche d’infrastructure ou ajouté à la
+configuration de déploiement.
 
 ## Configuration TypeScript et qualité
 

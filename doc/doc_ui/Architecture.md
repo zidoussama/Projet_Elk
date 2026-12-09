@@ -27,14 +27,17 @@ par ces écrans.
 | `#upload` | Import de fichier |
 | `#files` | Liste de fichiers |
 | `#search` | Recherche et recherches récentes |
-| `#history` | Page temporaire indiquant que l’historique complet arrive plus tard |
+| `#history` | Historique persistant des recherches |
 | `#kibana` | Dashboard Kibana intégré |
+| `#settings` | Paramètres des informations personnelles |
+| `#password-security` | Paramètres du mot de passe et de la 2FA |
+| `#sessions` | Gestion des sessions |
 
-Les routes applicatives sont soumises au marqueur client `sessionActive`. Le
-backend vérifie séparément le cookie Better Auth sur les API protégées. Le hash
-`#history` mène à une page temporaire sans fonctionnalités d’historique. Le hash
-`#metrics` est visible dans l’AppBar, mais n’est pas pris en charge et aboutit à
-la page 404.
+Si le marqueur client `sessionActive` est absent, l’application rend l’écran de
+connexion quel que soit le hash courant. Le backend vérifie séparément le cookie
+Better Auth pour chaque API protégée; le marqueur client n’autorise pas les
+requêtes serveur. Le hash `#metrics` est visible dans l’AppBar, mais n’est pas
+pris en charge et aboutit à la page 404.
 
 ## Structure des sources
 
@@ -43,9 +46,12 @@ la page 404.
 | `src/main.tsx` | Montage React et fournisseur TanStack Query |
 | `src/App.tsx` | Composant racine; sélection des écrans par hash |
 | `src/api/axios.ts` | Instance Axios commune et options HTTP |
-| `src/api/api.ts` | Fonctions de lecture des statistiques, logs et recherche |
+| `src/api/api.ts` | Fonctions de lecture des statistiques, fichiers, recherche et historique |
+| `src/api/notifications.ts` | Fonctions HTTP du centre de notifications |
+| `src/api/notificationSocket.ts` | Connexion Socket.IO du navigateur |
 | `src/pages/dashboard/dashboard.tsx` | Écran principal de supervision |
 | `src/pages/SearchLogs/SearchLog.tsx` | Filtres, résultats et historique récent local |
+| `src/pages/SearchHistory/SearchHistoryPage.tsx` | Historique persistant et relance de recherche |
 | `src/pages/Kibana/KibanaDashboard.tsx` | Intégration de Kibana par iframe |
 | `src/pages/fileupload/fileuploadpage.tsx` | Écran de téléversement |
 | `src/pages/files/filespage.tsx` | Liste et actions sur les fichiers |
@@ -53,7 +59,10 @@ la page 404.
 | `src/pages/components/footer.tsx` | Pied de page |
 | `src/pages/components/types.ts` | Types partagés des propriétés de l’AppBar et des éléments de navigation |
 | `src/pages/auth/LoginPage.tsx` | Formulaire de connexion |
+| `src/pages/auth/2FAPage.tsx` | Dialogue de vérification TOTP au login |
 | `src/pages/auth/ForgetPassword.tsx` | Dialogue de réinitialisation, appelé par LoginPage |
+| `src/pages/components/notification.tsx` | Badge, popup et actions de notification |
+| `src/pages/Settings/` | Informations personnelles, sécurité et sessions |
 | `src/pages/dashboard/types.ts` | Types des métriques et réponses du dashboard |
 | `src/pages/SearchLogs/types.ts` | Types de la requête, des résultats et de la réponse de recherche |
 | `src/pages/files/types.ts` | Types partagés par la liste des fichiers et l’entité fichier téléversé |
@@ -91,7 +100,8 @@ npm run preview
 ```
 
 Le script `build` exécute la compilation TypeScript (`tsc -b`) puis la génération
-de l’application par Vite. `lint` lance ESLint.
+de l’application par Vite. `lint` lance ESLint. Le serveur Vite proxifie `/api`
+et `/socket.io` vers le backend, avec la prise en charge WebSocket.
 
 ## Dépendances d’interface notables
 

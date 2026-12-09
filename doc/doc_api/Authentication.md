@@ -20,10 +20,11 @@ The current configuration provides:
 - A minimum password length of eight characters.
 - Email verification disabled for local development.
 - MongoDB-backed users, accounts, sessions, and verification records.
-- `user` as the default role.
+- `analyst` as the default role.
 - `admin` as the elevated role.
 - Better Auth admin endpoints protected by the authenticated admin role.
-- Existing users without a role normalized to `user` during startup.
+- Startup migration from legacy `user`/`devops` to `analyst` and
+  `administrator` to `admin`; users with no role receive `analyst`.
 
 ## API documentation
 
@@ -41,9 +42,10 @@ The Express Swagger UI is available separately at:
 http://localhost:3000/api-docs
 ```
 
-It documents the backend health and log-file routes. Better Auth routes are
-documented through its native OpenAPI plugin rather than `swagger-autogen`
-because those endpoints are mounted dynamically.
+It documents the custom backend APIs, including log files, search history,
+notifications, and dashboard endpoints. Better Auth routes are documented
+through its native OpenAPI plugin rather than `swagger-autogen` because those
+endpoints are mounted dynamically.
 
 ## Postman setup
 
@@ -83,7 +85,7 @@ POST {{baseUrl}}/api/auth/sign-up/email
 }
 ```
 
-New users receive the `user` role.
+New users receive the `analyst` role.
 
 ### Sign in
 
@@ -143,6 +145,10 @@ POST {{baseUrl}}/api/auth/change-password
 }
 ```
 
+After a successful password change, Better Auth's after-hook creates a
+`PASSWORD_CHANGED` in-app notification for the authenticated account. This is
+not an email notification; see [NotificationRoutes.md](NotificationRoutes.md).
+
 ### Request a password reset
 
 ```http
@@ -156,8 +162,10 @@ POST {{baseUrl}}/api/auth/request-password-reset
 }
 ```
 
-An email provider is not configured in the local backend, so this endpoint does
-not currently deliver reset emails.
+Reset-email delivery uses Nodemailer. Configure `SMTP_HOST` and `SMTP_FROM`;
+`SMTP_USER` and `SMTP_PASSWORD` must either both be set or both be omitted.
+`SMTP_PORT` defaults to `587`. Without the required SMTP configuration, reset
+email delivery fails rather than silently succeeding.
 
 ### Reset a password
 
@@ -293,7 +301,8 @@ the same session cookie and `Origin` header requirements.
 ## Important limitations
 
 - No OAuth providers are configured.
-- No email or SMTP provider is configured.
+- SMTP is used for password-reset email only when configured; password-change
+  and two-factor security notifications are in-app only.
 - The custom API middleware authenticates sessions but does not apply
   role-based authorization to application routes.
 - `JWT_SECRET` and `JWT_EXPIRES_IN` are legacy variables and are not used by
@@ -321,12 +330,15 @@ The following custom API route groups currently use this middleware:
 - `/api/logs/preview` and `/api/logs/upload`;
 - `/api/logs`, `/api/logs/:id/status`, `/api/logs/:id/download`, and
   `/api/logs/:id`;
-- `/api/logs/search` and `/api/logs/search/export`.
+- `/api/logs/search` and `/api/logs/search/export`;
+- `/api/logs/search-history/*`;
+- `/api/notifications/*`.
 
 **Exception:** `GET /api/logs/stream` currently does not use the middleware.
 This is a current implementation gap; do not assume all custom endpoints are
-protected. The session middleware authenticates users but does not enforce
-application roles on these custom route groups.
+protected. The notification Socket.IO handshake separately validates the
+Better Auth session. The session middleware authenticates users but does not
+enforce application roles on these custom route groups.
 
 The `sessionActive=true` cookie used by the React app is only a client-side
 navigation marker. It is not a Better Auth credential and does not authorize API

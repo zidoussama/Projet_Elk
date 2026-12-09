@@ -25,8 +25,12 @@ formulaire avec:
 
 À la soumission, le composant envoie `email`, `password` et `rememberMe` à
 `POST /api/auth/sign-in/email`. Si la réponse expose `twoFactorRedirect`, un
-message indique qu’une authentification à deux facteurs est requise. Aucun
-écran de saisie du second facteur n’est implémenté dans ce composant.
+dialogue demande le code à six chiffres de l’application d’authentification.
+Le code est envoyé par
+`POST /api/auth/two-factor/verify-totp`. Le marqueur de navigation
+`sessionActive=true` et la redirection vers le dashboard ne sont appliqués
+qu’après la vérification réussie. Le dialogue de connexion ne propose pas de
+code de récupération.
 
 Les erreurs Axios utilisent, dans l’ordre, `response.data.message`,
 `response.data.error`, puis un message générique. Une erreur JavaScript standard
@@ -62,7 +66,13 @@ pendant les requêtes.
 - Le marqueur `sessionActive` n’est pas une preuve d’authentification côté
   serveur. Les opérations API restent protégées par validation de session
   Better Auth.
-- Le bouton `Sign out` du pied de page n’est pas relié à un parcours de
-  déconnexion dans les écrans décrits.
+- La déconnexion du menu de compte appelle Better Auth, retire le marqueur
+  `sessionActive` et vide le cache TanStack Query.
+- Le menu de compte obtient le nom, l’adresse e-mail, l’image et le rôle du
+  compte via l’API de session; ces valeurs ne sont pas uniquement des exemples
+  statiques.
 - L’envoi réel d’e-mails de réinitialisation dépend de la configuration du
   backend; voir [Authentication.md](../doc_api/Authentication.md).
+- Après un changement de mot de passe réussi, le backend crée une notification
+  dans l’application. Il n’envoie pas de courriel de confirmation de
+  changement.
