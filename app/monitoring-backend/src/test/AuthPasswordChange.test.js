@@ -2,10 +2,70 @@ const { APIError } = require("better-auth/api");
 const notificationService = require("../services/notificationService");
 const createNotificationMock = vi.spyOn(notificationService, "createNotification");
 const { notifyPasswordChanged } = require("../Auth/passwordChange");
+const { handleTwoFactorUserUpdate } = require("../Auth/twoFactor");
 
 describe("password-change auth notifications", () => {
     beforeEach(() => {
         createNotificationMock.mockReset();
+    });
+
+    describe("two-factor auth notifications", () => {
+        beforeEach(() => {
+            createNotificationMock.mockReset();
+        });
+
+        it("notifies the LogSight user after TOTP setup is successfully verified", async () => {
+            createNotificationMock.mockResolvedValue({ _id: "notification-2fa-enabled" });
+
+            const notified = await handleTwoFactorUserUpdate(
+                { id: "better-auth-user-123", twoFactorEnabled: true },
+                { path: "/two-factor/verify-totp" }
+            );
+
+            expect(notified).toBe(true);
+            expect(createNotificationMock).toHaveBeenCalledWith({
+                userId: "better-auth-user-123",
+                title: "Two-factor authentication enabled",
+                message: "Two-factor authentication was enabled for your LogSight account.",
+                type: "TWO_FACTOR_ENABLED",
+                severity: "success",
+                metadata: { action: "two_factor_enabled" }
+            });
+        });
+
+        it("notifies after 2FA is disabled", async () => {
+            createNotificationMock.mockResolvedValue({ _id: "notification-2fa-disabled" });
+
+            const notified = await handleTwoFactorUserUpdate(
+                { id: "better-auth-user-123", twoFactorEnabled: false },
+                { path: "/two-factor/disable" }
+            );
+
+            expect(notified).toBe(true);
+            expect(createNotificationMock).toHaveBeenCalledWith({
+                userId: "better-auth-user-123",
+                title: "Two-factor authentication disabled",
+                message: "Two-factor authentication was disabled for your LogSight account.",
+                type: "TWO_FACTOR_DISABLED",
+                severity: "warning",
+                metadata: { action: "two_factor_disabled" }
+            });
+        });
+
+        it("does not notify for an unverified setup or unrelated profile update", async () => {
+            const unverifiedSetup = await handleTwoFactorUserUpdate(
+                { id: "better-auth-user-123", twoFactorEnabled: false },
+                { path: "/two-factor/verify-totp" }
+            );
+            const unrelatedUpdate = await handleTwoFactorUserUpdate(
+                { id: "better-auth-user-123", twoFactorEnabled: true },
+                { path: "/update-user" }
+            );
+
+            expect(unverifiedSetup).toBe(false);
+            expect(unrelatedUpdate).toBe(false);
+            expect(createNotificationMock).not.toHaveBeenCalled();
+        });
     });
 
     it("creates an in-app notification for the authenticated user after success", async () => {

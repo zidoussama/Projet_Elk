@@ -5,7 +5,7 @@ const { createAdminPlugin } = require("./admin");
 const { getEmailPasswordOptions } = require("./emailPassword");
 const { createPasswordChangedHook } = require("./passwordChange");
 const { getAdditionalUserFields } = require("./profile");
-const { createTwoFactorPlugin } = require("./twoFactor");
+const { createTwoFactorPlugin, handleTwoFactorUserUpdate } = require("./twoFactor");
 
 function createAuth(mongoDatabase) {
     if (!mongoDatabase) {
@@ -31,6 +31,13 @@ function createAuth(mongoDatabase) {
         database: mongodbAdapter(mongoDatabase),
         user: {
             additionalFields: getAdditionalUserFields()
+        },
+        databaseHooks: {
+            user: {
+                update: {
+                    after: handleTwoFactorUserUpdate
+                }
+            }
         },
         emailAndPassword: getEmailPasswordOptions(),
         hooks: {

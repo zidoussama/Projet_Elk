@@ -42,6 +42,20 @@ describe("notification model", () => {
         expect(error.errors.type).toBeDefined();
     });
 
+    it("accepts distinct 2FA enable and disable event types", async () => {
+        for (const type of ["TWO_FACTOR_ENABLED", "TWO_FACTOR_DISABLED"]) {
+            const notification = new Notification({
+                userId: "better-auth-user-123",
+                title: "Two-factor authentication updated",
+                message: "Your LogSight security settings changed.",
+                type,
+                severity: type === "TWO_FACTOR_ENABLED" ? "success" : "warning"
+            });
+
+            await expect(notification.validate()).resolves.toBeUndefined();
+        }
+    });
+
     it("requires a LogSight recipient and indexes notification feeds by recency", async () => {
         const notification = new Notification({
             title: "Critical log detected",

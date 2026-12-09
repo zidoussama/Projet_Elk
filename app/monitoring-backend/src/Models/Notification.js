@@ -32,6 +32,8 @@ const NotificationSchema = new mongoose.Schema(
                 "SYSTEM_DOWN",
                 "SYSTEM_RECOVERED",
                 "PASSWORD_CHANGED",
+                "TWO_FACTOR_ENABLED",
+                "TWO_FACTOR_DISABLED",
                 "SECURITY_ALERT",
                 "USER_ACTIVITY"
             ]
