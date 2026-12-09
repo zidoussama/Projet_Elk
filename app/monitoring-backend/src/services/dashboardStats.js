@@ -1,5 +1,6 @@
 const elasticClient = require("../config/elasticsearch");
 const { File } = require("../Models/FilesModels");
+const { getCachedDashboardStats } = require("../cache/dashboardStatsCache");
 const {
     getLogLevelVariants,
     normalizeLogLevel
@@ -97,7 +98,7 @@ function buildEvolutionAggregation(interval = "hour", now = new Date()) {
     return { filter, dateHistogram };
 }
 
-async function getDashboardStats({ interval = "hour" } = {}, now = new Date()) {
+async function calculateDashboardStats(interval, now) {
     const startOfDay = new Date(now);
     startOfDay.setUTCHours(0, 0, 0, 0);
 
@@ -190,6 +191,13 @@ async function getDashboardStats({ interval = "hour" } = {}, now = new Date()) {
         })),
         levelDistribution: normalizeLevelBuckets(levelBuckets)
     };
+}
+
+async function getDashboardStats({ interval = "hour" } = {}, now = new Date()) {
+    return getCachedDashboardStats(
+        interval,
+        () => calculateDashboardStats(interval, now)
+    );
 }
 
 module.exports = {

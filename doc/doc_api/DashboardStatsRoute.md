@@ -9,11 +9,19 @@ records.
 ## Request
 
 ```http
-GET http://localhost:3000/api/dashboard/stats
+GET http://localhost:3000/api/dashboard/stats?interval=hour
 Accept: application/json
 ```
 
-No query parameters or request body are accepted.
+The optional `interval` query parameter controls `hourlyEvolution`:
+
+| Value | Behavior |
+|---|---|
+| `hour` (default) | One-hour buckets over the previous 24 hours |
+| `month` | Calendar-month buckets over the current and previous 11 months |
+| `year` | Calendar-year buckets across available history |
+
+No request body is accepted.
 
 ## Response
 
@@ -65,3 +73,11 @@ Error`:
 
 - Elasticsearch index pattern: `logs-ecom-*`
 - MongoDB collection: the `File` model
+
+## Cache behavior
+
+The backend caches each interval separately under
+`logsight:dashboard:stats:<interval>` for 20 seconds. If Redis is unavailable or
+the cached value cannot be read, the route calculates fresh statistics from
+Elasticsearch and MongoDB; Redis is an optimization, not a requirement for the
+endpoint to work.
