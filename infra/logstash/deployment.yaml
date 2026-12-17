@@ -2,6 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: logstash
+  namespace: logsight
   labels:
     app.kubernetes.io/name: logstash
     app.kubernetes.io/part-of: logsight

@@ -2,6 +2,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: elasticsearch-from-apps
+  namespace: logsight
 spec:
   podSelector:
     matchLabels:

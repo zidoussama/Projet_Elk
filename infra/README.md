@@ -1,8 +1,9 @@
 # LogSight Kubernetes deployment
 
-This directory contains a provider-neutral, Kustomize-based Kubernetes
-deployment for the frontend, backend, and the supporting MongoDB, Redis,
-Elasticsearch, Logstash, and Kibana services.
+This directory contains plain Kubernetes YAML manifests for the frontend,
+backend, and supporting MongoDB, Redis, Elasticsearch, Logstash, and Kibana
+services. Each resource is applied directly with `kubectl`; no Kustomize
+configuration or generated resource names are used.
 
 The manifests are a **single-node development/test baseline**, not a
 high-availability or production-ready ELK deployment. Elasticsearch security
@@ -18,7 +19,7 @@ networks.
 - A Kubernetes cluster with a default StorageClass and at least 6 GiB of
   allocatable memory. Elasticsearch requires `vm.max_map_count` of at least
   `262144` on the worker node.
-- `kubectl` with Kustomize support.
+- `kubectl`.
 - An NGINX Ingress Controller exposed by the local cluster. The ingress has no
   hostname or TLS requirement and is reachable by IP.
 - Docker and a container registry for clusters that cannot load local images.
@@ -35,35 +36,46 @@ docker build -t logsight/backend:local -f app/monitoring-backend/dockerfile app/
 docker build -t logsight/frontend:local -f app/Monitoring-frontend/dockerfile .
 ```
 
-For a remote cluster, build and push both images to a registry, then change the
-`newName` and `newTag` values in `kustomization.yaml` to the pushed image
-references.
+For a remote cluster, build and push both images to a registry, then update the
+image references in `infra\backend\deployment.yaml` and
+`infra\frontend\deployment.yaml`.
 
 ## Create credentials
 
-Copy `secrets.env.example` to `secrets.env` and replace every placeholder with
-unique random values. Use a URL-safe hex value for the MongoDB and Redis
-passwords; the MongoDB password must match in `MONGO_ROOT_PASSWORD` and
-`MONGO_URI`. Generate `BETTER_AUTH_SECRET` using a cryptographically secure
-random generator. Do not commit `secrets.env`; it is ignored by Git.
+From the repository root, copy `infra\secrets.example.yaml` to
+`infra\secrets.yaml` and replace every placeholder with unique random values.
+Use a URL-safe hex value for the MongoDB and Redis passwords; the MongoDB
+password must match in `MONGO_ROOT_PASSWORD` and `MONGO_URI`. Generate
+`BETTER_AUTH_SECRET` using a cryptographically secure random generator.
+`infra\secrets.yaml` is ignored by Git; do not commit credentials.
 
-Create the namespace and secret:
+Create the namespace first, then apply the Secret manifest:
 
 ```powershell
-kubectl apply -f infra/namespace/namespace.yaml
-kubectl create secret generic logsight-secrets --namespace logsight --from-env-file infra/secrets.env
+if (-not (Test-Path infra\secrets.yaml)) {
+  Copy-Item infra\secrets.example.yaml infra\secrets.yaml
+}
+# If copied from the example, replace placeholders before applying.
+kubectl apply -f infra\namespace\namespace.yaml
+kubectl apply -f infra\secrets.yaml
 ```
 
-If the secret already exists, update it by deleting/recreating it or use your
-cluster's secret manager. Do not place production credentials in a committed
+The checked-in example contains placeholders and must not be applied directly.
+For production, use your cluster's secret manager instead of a committed
 Kubernetes `Secret` manifest.
+
+Password-reset email requires an SMTP provider: set `SMTP_HOST` and
+`SMTP_FROM` in `infra\backend\configmap.yaml`, and set both `SMTP_USER` and
+`SMTP_PASSWORD` in `infra\secrets.yaml` when the provider requires
+authentication. Until these are configured, password-reset email is
+unavailable.
 
 ## Local IP access
 
 The ingress accepts requests without a domain name and does not terminate TLS.
 The backend's `FRONTEND_URL`, `BETTER_AUTH_URL`, and `BACKEND_URL` default to
 `http://127.0.0.1` for a local cluster. If your ingress controller uses a
-different IP, update all three values in `backend/configmap.yaml` to
+different IP, update all three values in `infra\backend\configmap.yaml` to
 `http://<INGRESS-IP>` after checking the ingress address below, then reapply
 the manifests and restart the backend before signing in.
 
@@ -80,13 +92,46 @@ networks.
 
 ## Deploy and inspect
 
-From the repository root:
+From the repository root, first apply the namespace and configured secret as
+shown above. Then apply the component directories directly:
 
 ```powershell
-kubectl apply -k infra
+kubectl apply -f infra\backend `
+  -f infra\elasticsearch `
+  -f infra\frontend `
+  -f infra\ingress `
+  -f infra\kibana `
+  -f infra\logstash `
+  -f infra\mongo `
+  -f infra\redis
 kubectl -n logsight get pods,services,ingress,pvc
 kubectl -n logsight rollout status deployment/backend
 kubectl -n logsight rollout status deployment/frontend
+```
+
+For a full reset and ordered redeployment from PowerShell, run:
+
+```powershell
+.\infra\deploy.ps1
+```
+
+The script logs the namespace wipe, each resource application, and waits for
+workloads to become ready. `kubectl` also prints the created resources. It
+requires the generated `infra\secrets.yaml`, asks you to type
+`DELETE logsight`, and deletes the whole namespace, including PVCs and any
+other resources there; persistent data may be lost. It prompts for the
+application ingress URL (defaults to `http://127.0.0.1`). To provide it without
+a prompt:
+
+```powershell
+.\infra\deploy.ps1 -BaseUrl "http://192.168.1.20"
+```
+
+Only pass `-Yes` to skip the confirmation prompt when you intentionally want
+to perform the destructive reset:
+
+```powershell
+.\infra\deploy.ps1 -BaseUrl "http://192.168.1.20" -Yes
 ```
 
 The Elasticsearch template job installs the project index template after
@@ -97,9 +142,9 @@ kubectl -n logsight get jobs
 kubectl -n logsight logs job/elasticsearch-template
 ```
 
-To remove the workloads, run `kubectl delete -k infra`. Persistent data claims
-are managed separately by Kubernetes and should be inspected before any
-deletion; do not delete PVCs unless data loss is intended.
+To remove a resource, use `kubectl delete -f <manifest-or-component-directory>`
+with the same plain YAML files. Inspect persistent claims before deleting them;
+deleting PVCs can cause permanent data loss.
 
 ## Design and operational notes
 
@@ -112,8 +157,11 @@ deletion; do not delete PVCs unless data loss is intended.
 - Redis and MongoDB require credentials from `logsight-secrets`. The backend
   receives connection URIs through Secret references; no credentials are
   committed in the manifests.
+- `infra\backend\configmap.yaml` contains non-secret runtime settings. The
+  local ingress IP is not known until the ingress controller is installed, so
+  update the auth and frontend URLs to that IP before using browser login.
 - `ADMIN_USER_IDS` starts empty. After creating the first account, add its
-  Better Auth user ID to `backend/configmap.yaml` and restart the backend to
+  Better Auth user ID to `infra\backend\configmap.yaml` and restart the backend to
   grant the initial administrator role.
 - Elasticsearch is internal-only but has security disabled. NetworkPolicies
   require a CNI that enforces Kubernetes NetworkPolicy.

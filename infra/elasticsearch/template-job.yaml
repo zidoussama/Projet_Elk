@@ -2,6 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: elasticsearch-template
+  namespace: logsight
   labels:
     app.kubernetes.io/name: elasticsearch-template
     app.kubernetes.io/part-of: logsight

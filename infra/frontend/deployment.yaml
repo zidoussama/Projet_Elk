@@ -2,6 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: frontend
+  namespace: logsight
   labels:
     app.kubernetes.io/name: frontend
     app.kubernetes.io/part-of: logsight
@@ -18,7 +19,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: logsight-frontend:latest
+          image: logsight/frontend:local
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

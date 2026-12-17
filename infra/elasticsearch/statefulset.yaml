@@ -2,6 +2,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: elasticsearch
+  namespace: logsight
   labels:
     app.kubernetes.io/name: elasticsearch
     app.kubernetes.io/part-of: logsight

@@ -2,6 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: kibana
+  namespace: logsight
   labels:
     app.kubernetes.io/name: kibana
     app.kubernetes.io/part-of: logsight

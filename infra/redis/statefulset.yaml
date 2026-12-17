@@ -2,6 +2,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: redis
+  namespace: logsight
   labels:
     app.kubernetes.io/name: redis
     app.kubernetes.io/part-of: logsight

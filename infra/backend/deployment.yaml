@@ -2,6 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: backend
+  namespace: logsight
   labels:
     app.kubernetes.io/name: backend
     app.kubernetes.io/part-of: logsight
@@ -30,7 +31,7 @@ spec:
               topologyKey: kubernetes.io/hostname
       containers:
         - name: backend
-          image: logsight-backend:latest
+          image: logsight/backend:local
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -54,6 +55,16 @@ spec:
                 secretKeyRef:
                   name: logsight-secrets
                   key: BETTER_AUTH_SECRET
+            - name: SMTP_USER
+              valueFrom:
+                secretKeyRef:
+                  name: logsight-secrets
+                  key: SMTP_USER
+            - name: SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: logsight-secrets
+                  key: SMTP_PASSWORD
           volumeMounts:
             - name: upload-files
               mountPath: /logs
