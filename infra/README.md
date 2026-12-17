@@ -20,8 +20,9 @@ networks.
   allocatable memory. Elasticsearch requires `vm.max_map_count` of at least
   `262144` on the worker node.
 - `kubectl`.
-- An NGINX Ingress Controller exposed by the local cluster. The ingress has no
-  hostname or TLS requirement and is reachable by IP.
+- The Argo CD root app also installs ingress-nginx. Its HTTP NodePort is
+  `30080` and HTTPS NodePort is `30443`; the application currently uses plain
+  HTTP at `http://127.0.0.1:30080`.
 - Docker and a container registry for clusters that cannot load local images.
 
 Kibana has no public ingress. For local administrative access, use
@@ -73,17 +74,21 @@ unavailable.
 ## Local IP access
 
 The ingress accepts requests without a domain name and does not terminate TLS.
-The backend's `FRONTEND_URL`, `BETTER_AUTH_URL`, and `BACKEND_URL` default to
-`http://127.0.0.1` for a local cluster. If your ingress controller uses a
-different IP, update all three values in `infra\backend\configmap.yaml` to
-`http://<INGRESS-IP>` after checking the ingress address below, then reapply
-the manifests and restart the backend before signing in.
+For local Docker Desktop, use `http://127.0.0.1:30080`. If you access the app
+through another node IP, update all three backend URLs in
+`infra\backend\configmap.yaml` to
+`http://<INGRESS-IP>:30080` after checking the ingress address below, then
+reapply the manifests and restart the backend before signing in.
 
 After deployment, check the ingress address and open it in a browser:
 
 ```powershell
 kubectl -n logsight get ingress logsight -o wide
 ```
+
+Argo CD installs the NGINX controller from
+`infra\monitoring\ingress-nginx-app.yaml`. Wait for the `ingress-nginx`
+application and controller to become healthy before opening the app.
 
 The ingress routes `/api` and `/socket.io` to the backend and all other paths
 to the frontend. The websocket proxy timeout is extended for the notification

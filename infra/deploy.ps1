@@ -98,9 +98,9 @@ try {
     Write-Log "Deployment namespace: $Namespace"
 
     if ([string]::IsNullOrWhiteSpace($BaseUrl)) {
-        $BaseUrl = Read-Host "Application ingress URL (e.g. http://192.168.1.20) [http://127.0.0.1]"
+        $BaseUrl = Read-Host "Application ingress URL (e.g. http://192.168.1.20:30080) [http://127.0.0.1:30080]"
         if ([string]::IsNullOrWhiteSpace($BaseUrl)) {
-            $BaseUrl = "http://127.0.0.1"
+            $BaseUrl = "http://127.0.0.1:30080"
         }
     }
     if ($BaseUrl -notmatch '^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?$') {
