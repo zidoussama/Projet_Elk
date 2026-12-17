@@ -33,7 +33,7 @@ For Docker Desktop Kubernetes, build images into the Docker Desktop image store:
 
 ```powershell
 docker build -t logsight/backend:local -f app/monitoring-backend/dockerfile app/monitoring-backend
-docker build -t logsight/frontend:local -f app/Monitoring-frontend/dockerfile .
+docker build -t logsight/frontend:local -f app/Monitoring-frontend/dockerfile app/Monitoring-frontend
 ```
 
 For a remote cluster, build and push both images to a registry, then update the

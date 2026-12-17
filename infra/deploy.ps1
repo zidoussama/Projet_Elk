@@ -61,6 +61,29 @@ try {
         throw "The Secret manifest still has placeholder values. Replace them before deploying."
     }
 
+    $LocalImages = @(
+        @{
+            Image = "logsight/backend:local"
+            Manifest = Join-Path $PSScriptRoot "backend\deployment.yaml"
+        },
+        @{
+            Image = "logsight/frontend:local"
+            Manifest = Join-Path $PSScriptRoot "frontend\deployment.yaml"
+        }
+    )
+    foreach ($LocalImage in $LocalImages) {
+        $ImagePattern = "^\s*image:\s*$([regex]::Escape($LocalImage.Image))\s*$"
+        if (Select-String -LiteralPath $LocalImage.Manifest -Pattern $ImagePattern -Quiet) {
+            if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+                throw "Docker is required to verify local image $($LocalImage.Image) before deleting the namespace."
+            }
+            $null = & docker image inspect $LocalImage.Image 2>&1
+            if ($LASTEXITCODE -ne 0) {
+                throw "Local image $($LocalImage.Image) is missing. Build application images before deploying."
+            }
+        }
+    }
+
     $ContextOutput = @(& kubectl config current-context 2>&1)
     $ContextExitCode = $LASTEXITCODE
     foreach ($Line in $ContextOutput) {
@@ -151,10 +174,22 @@ try {
             BACKEND_URL = $BaseUrl
         }
     } | ConvertTo-Json -Compress
-    Invoke-Kubectl -KubectlArguments @(
-        "-n", $Namespace, "patch", "configmap", "backend-config",
-        "--type=merge", "--patch", $Patch
+    $PatchFile = Join-Path ([System.IO.Path]::GetTempPath()) (
+        "logsight-backend-config-{0}.json" -f [guid]::NewGuid()
     )
+    try {
+        $Utf8WithoutBom = New-Object System.Text.UTF8Encoding($false)
+        [System.IO.File]::WriteAllText($PatchFile, $Patch, $Utf8WithoutBom)
+        Invoke-Kubectl -KubectlArguments @(
+            "-n", $Namespace, "patch", "configmap", "backend-config",
+            "--type=merge", "--patch-file", $PatchFile
+        )
+    }
+    finally {
+        if (Test-Path -LiteralPath $PatchFile) {
+            Remove-Item -LiteralPath $PatchFile -Force
+        }
+    }
 
     Apply-Manifest "Deployment/backend" (Join-Path $PSScriptRoot "backend\deployment.yaml")
     Wait-ForRollout "deployment/backend"
