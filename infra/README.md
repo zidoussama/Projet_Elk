@@ -42,7 +42,7 @@ image references in `infra\backend\deployment.yaml` and
 
 ## Create credentials
 
-From the repository root, copy `infra\secrets.example.yaml` to
+From the repository root, copy `scripts\secrets.example.yaml` to
 `infra\secrets.yaml` and replace every placeholder with unique random values.
 Use a URL-safe hex value for the MongoDB and Redis passwords; the MongoDB
 password must match in `MONGO_ROOT_PASSWORD` and `MONGO_URI`. Generate
@@ -53,7 +53,7 @@ Create the namespace first, then apply the Secret manifest:
 
 ```powershell
 if (-not (Test-Path infra\secrets.yaml)) {
-  Copy-Item infra\secrets.example.yaml infra\secrets.yaml
+  Copy-Item scripts\secrets.example.yaml infra\secrets.yaml
 }
 # If copied from the example, replace placeholders before applying.
 kubectl apply -f infra\namespace\namespace.yaml

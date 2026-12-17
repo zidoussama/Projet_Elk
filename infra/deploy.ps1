@@ -55,7 +55,7 @@ try {
         throw "kubectl is required and must be available on PATH."
     }
     if (-not (Test-Path -LiteralPath $SecretFile -PathType Leaf)) {
-        throw "Missing $SecretFile. Create it from infra/secrets.example.yaml first."
+        throw "Missing $SecretFile. Create it from scripts/secrets.example.yaml first."
     }
     if (Select-String -LiteralPath $SecretFile -Pattern "REPLACE_WITH" -Quiet) {
         throw "The Secret manifest still has placeholder values. Replace them before deploying."
