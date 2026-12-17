@@ -17,6 +17,14 @@ spec:
             name: nginx
             enabled: true
             default: false
+          livenessProbe:
+            timeoutSeconds: 5
+          readinessProbe:
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
           publishService:
             enabled: false
           extraArgs:
