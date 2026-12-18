@@ -76,3 +76,12 @@ pendant les requêtes.
 - Après un changement de mot de passe réussi, le backend crée une notification
   dans l’application. Il n’envoie pas de courriel de confirmation de
   changement.
+
+## Changement du mot de passe temporaire
+
+Lorsque `get-session` retourne `mustChangePassword=true`, `App.tsx` remplace
+la route courante par `#change-password` et rend
+`TemporaryPasswordChangePage`. Cette page utilise
+`POST /api/auth/change-password`, exige un nouveau mot de passe conforme à la
+politique et peut révoquer les autres sessions. Après succès, le frontend
+retourne au dashboard.

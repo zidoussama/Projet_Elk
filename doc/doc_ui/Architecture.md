@@ -33,6 +33,8 @@ par ces écrans.
 | `#password-security` | Paramètres du mot de passe et de la 2FA |
 | `#notification-settings` | Préférences des alertes en temps réel |
 | `#sessions` | Gestion des sessions |
+| `#change-password` | Changement obligatoire du mot de passe temporaire |
+| `#admin-users` | Provisionnement des comptes pour les administrateurs |
 
 Si le marqueur client `sessionActive` est absent, l’application rend l’écran de
 connexion quel que soit le hash courant. Le backend vérifie séparément le cookie

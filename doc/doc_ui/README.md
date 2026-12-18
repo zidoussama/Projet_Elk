@@ -16,6 +16,7 @@ sélectionner ses écrans dans `App.tsx`; elle n’utilise pas React Router.
 | [Centre de notifications](Notifications.md) | Badge, popup, actions et mises à jour temps réel |
 | [Dashboard Kibana](KibanaDashboard.md) | Page iframe, adresse locale et export/import du dashboard |
 | [Styles et livraison](Styles-et-livraison.md) | CSS, responsive, Vite et déploiement |
+| [API et données](API-et-donnees.md) | API du dashboard, fichiers, recherche, notifications et comptes |
 
 ## Routes actuellement rendues
 
@@ -32,6 +33,8 @@ sélectionner ses écrans dans `App.tsx`; elle n’utilise pas React Router.
 | `#password-security` | Mot de passe et sécurité 2FA |
 | `#notification-settings` | Préférences des alertes en temps réel |
 | `#sessions` | Sessions actives |
+| `#change-password` | Changement du mot de passe temporaire |
+| `#admin-users` | Provisionnement des comptes, réservé aux administrateurs |
 
 Les routes applicatives ne sont affichées que si le navigateur a le cookie
 `sessionActive=true`. Ce cookie est un marqueur de navigation côté client; il ne

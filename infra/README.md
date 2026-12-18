@@ -14,6 +14,17 @@ the template bootstrap job. Use managed, authenticated data services and
 configure the application clients before exposing this stack to untrusted
 networks.
 
+The Kubernetes deployment is managed with Argo CD:
+
+- `infra/monitoring/ingress-nginx-app.yaml` installs NGINX Ingress Controller
+  with HTTP NodePort `30080` and HTTPS NodePort `30443`.
+- `infra/monitoring/prometheus-app.yaml` installs Prometheus in the
+  `monitoring` namespace.
+- `infra/monitoring/grafana-app.yaml` installs Grafana with Prometheus as its
+  default datasource.
+
+All monitoring applications use automated sync, pruning, and self-healing.
+
 ## Requirements
 
 - A Kubernetes cluster with a default StorageClass and at least 6 GiB of

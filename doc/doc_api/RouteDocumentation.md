@@ -21,6 +21,7 @@ Authentication and Better Auth plugin routes are documented separately in
 | `POST` | `/api/logs/upload` | Better Auth session required | [Upload a log file](LogUploadRoute.md) |
 | `GET` | `/api/logs` | Better Auth session required | [List log files](LogFilesRoute.md) |
 | `GET` | `/api/logs/:id/status` | Better Auth session required | [Get file status](LogFileStatusRoute.md) |
+| `GET` | `/api/logs/:id/preview` | Better Auth session required | [Preview stored file](LogPreviewRoute.md) |
 | `GET` | `/api/logs/stream` | **No session middleware currently** | [Stream file status](LogFileStreamRoute.md) |
 | `GET` | `/api/logs/:id/download` | Better Auth session required | [Download a log file](LogFileDownloadRoute.md) |
 | `DELETE` | `/api/logs/:id` | Better Auth session required | [Delete a log file](LogFileDeleteRoute.md) |
@@ -32,9 +33,14 @@ Authentication and Better Auth plugin routes are documented separately in
 | `POST` | `/api/logs/search-history/:id/run` | Better Auth session required | [Rerun a saved search](SearchHistoryRoute.md) |
 | `GET` | `/api/notifications` | Better Auth session required | [List notifications](NotificationRoutes.md) |
 | `GET` | `/api/notifications/unread-count` | Better Auth session required | [Get unread notification count](NotificationRoutes.md) |
+| `GET` | `/api/notifications/settings` | Better Auth session required | [Notification settings](NotificationRoutes.md) |
+| `PATCH` | `/api/notifications/settings` | Better Auth session required | [Update notification settings](NotificationRoutes.md) |
 | `PATCH` | `/api/notifications/:id/read` | Better Auth session required | [Mark a notification as read](NotificationRoutes.md) |
 | `PATCH` | `/api/notifications/read-all` | Better Auth session required | [Mark all notifications as read](NotificationRoutes.md) |
 | `DELETE` | `/api/notifications/:id` | Better Auth session required | [Delete a notification](NotificationRoutes.md) |
+| `GET` | `/api/admin/users/roles` | Admin or Super Admin | [List assignable roles](AccountProvisioningRoutes.md) |
+| `POST` | `/api/admin/users` | Admin or Super Admin | [Provision an account](AccountProvisioningRoutes.md) |
+| `POST` | `/api/admin/users/temporary-password` | Super Admin only | [Reissue temporary password](AccountProvisioningRoutes.md) |
 
 ## Cross-cutting behavior
 

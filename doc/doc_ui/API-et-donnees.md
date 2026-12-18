@@ -91,6 +91,32 @@ Les appels HTTP et événements socket sont détaillés dans
 | `POST /api/auth/request-password-reset` | `email`, `redirectTo` | Demande de réinitialisation |
 | `POST /api/auth/reset-password` | `token`, `newPassword` | Enregistrement du nouveau mot de passe |
 
+Après le premier mot de passe temporaire, `TemporaryPasswordChangePage`
+utilise:
+
+| Méthode et chemin | Données envoyées | Appelé par |
+| --- | --- | --- |
+| `POST /api/auth/change-password` | `currentPassword`, `newPassword`, `revokeOtherSessions` | Changement temporaire ou volontaire |
+| `POST /api/auth/sign-out` | aucun corps | Boutons de déconnexion |
+| `GET /api/auth/list-sessions` | aucun corps | Gestion des sessions actives |
+| `POST /api/auth/revoke-session` | `token` | Révocation d’une session |
+| `POST /api/auth/revoke-other-sessions` | aucun corps | Révocation des autres sessions |
+
+## Administration des comptes
+
+La page `#admin-users` utilise les routes:
+
+| Méthode et chemin | Données | Usage |
+| --- | --- | --- |
+| `GET /api/admin/users/roles` | aucun corps | Rôles assignables et droit de réémission |
+| `POST /api/admin/users` | `email`, `role` | Provisionner un Analyst ou, pour un Super Admin, un Admin |
+| `POST /api/admin/users/temporary-password` | `email` | Réémission réservée au Super Admin |
+
+Le frontend masque les opérations non autorisées selon la réponse
+`/roles`, mais le backend reste la source d’autorisation effective. Les mots
+de passe temporaires ne sont jamais renvoyés au navigateur; ils sont envoyés
+par SMTP au destinataire configuré.
+
 ## Cache et actualisation
 
 TanStack Query utilise les clés `['dashboard', 'stats']` et

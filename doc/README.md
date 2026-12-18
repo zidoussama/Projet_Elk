@@ -34,6 +34,22 @@ pipeline documentation.
   aggregation endpoint.
 - [ELK pipeline report](doc_api/PiplineDoc.md) — local Compose services,
   Logstash pipelines, index template, and validation notes.
+- [Account provisioning API](doc_api/AccountProvisioningRoutes.md) — role
+  lookup, account creation, and temporary-password reissue routes.
+
+## Infrastructure
+
+- [Infrastructure documentation index](doc_infra/README.md) — deployment
+  topology and component inventory.
+- [Docker Compose](doc_infra/Docker-Compose.md) — local ELK, MongoDB, and Redis
+  stacks.
+- [Kubernetes](doc_infra/Kubernetes.md) — image builds, secrets, manifests,
+  deployment, and reset behavior.
+- [Networking](doc_infra/Networking.md) — ingress paths and NetworkPolicies.
+- [Storage](doc_infra/Storage.md) — PVC ownership and persistence boundaries.
+- [Secrets](doc_infra/Secrets.md) — runtime and secret configuration.
+- [Argo CD monitoring](doc_infra/Monitoring.md) — ingress-nginx, Prometheus,
+  Grafana, and monitoring operations.
 
 ## Frontend
 

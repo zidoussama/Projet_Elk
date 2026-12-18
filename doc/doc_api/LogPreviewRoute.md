@@ -66,3 +66,36 @@ Invalid input returns `400 Bad Request` with an `error` property. Examples:
 Validation checks extension, size, non-empty content, JSON syntax, CSV headers,
 CSV column counts, and closed quoted CSV fields. This route does not create a
 MongoDB record or write to Elasticsearch.
+
+## Preview a stored file
+
+After a file has been uploaded, the frontend can preview the stored content
+through:
+
+```http
+GET /api/logs/:id/preview
+Accept: application/json
+```
+
+`:id` must be a valid MongoDB ObjectId. The response contains stored file
+metadata and a preview of the original content:
+
+```json
+{
+  "file": {
+    "_id": "64f000000000000000000001",
+    "filename": "logs.csv",
+    "type": "csv",
+    "size": 132,
+    "status": "indexed"
+  },
+  "preview": [
+    "timestamp,level,message",
+    "2026-11-22T10:00:00Z,INFO,Application started"
+  ],
+  "totalLines": 2
+}
+```
+
+The stored-preview route returns `400` for an invalid ObjectId, `404` when the
+file is not found, and `500` for storage failures.
