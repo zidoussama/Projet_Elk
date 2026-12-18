@@ -47,9 +47,10 @@ backend operations independently validate the Better Auth session.
 Better Auth is composed from focused modules under
 `app/monitoring-backend/src/Auth/` and mounted under `/api/auth`. The backend
 uses MongoDB for Better Auth persistence. New accounts default to `analyst`;
-`admin` is the elevated role. Startup migrates legacy `user` and `devops` roles
-to `analyst`, `administrator` to `admin`, and assigns `analyst` to users with no
-role.
+`admin` manages Analyst accounts, while `superadmin` is the trusted bootstrap
+role with elevated permissions. Startup migrates legacy `user` and `devops`
+roles to `analyst`, `administrator` to `admin`, promotes the configured
+bootstrap account to `superadmin`, and assigns `analyst` to users with no role.
 
 The frontend uses the Better Auth session cookie for API requests. Custom API
 middleware calls `auth.api.getSession()` and attaches `req.user` and

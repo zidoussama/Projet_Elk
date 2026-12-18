@@ -14,6 +14,22 @@ export type Account = Partial<{ [Field in keyof AccountProfile]: string | null }
   image?: string | null
   role?: string | null
   twoFactorEnabled?: boolean
+  mustChangePassword?: boolean
+  temporaryPasswordExpiresAt?: string | null
+}
+
+export type AssignableUserRole = 'analyst' | 'admin'
+
+export type TemporaryCredentialResponse = {
+  user: {
+    id: string
+    email: string
+    name: string
+    role: AssignableUserRole
+    mustChangePassword: true
+    temporaryPasswordExpiresAt: string
+  }
+  temporaryPassword: string
 }
 
 export type AuthSession = {
@@ -35,6 +51,7 @@ export type CurrentAuthSession = {
 export function formatAccountRole(role?: string | null) {
   if (role === 'analyst') return 'Analyst'
   if (role === 'admin') return 'Admin'
+  if (role === 'superadmin') return 'Super Admin'
   return role ?? ''
 }
 
@@ -76,7 +93,32 @@ export async function updateAccountProfile(profile: AccountProfile & { name: str
 }
 
 export async function changeAccountPassword(currentPassword: string, newPassword: string) {
-  await api.post('/auth/change-password', { currentPassword, newPassword })
+  await api.post('/auth/change-password', {
+    currentPassword,
+    newPassword,
+    revokeOtherSessions: true,
+  })
+}
+
+export async function getAssignableAccountRoles(): Promise<{
+  roles: AssignableUserRole[]
+  canReissueTemporaryPassword: boolean
+}> {
+  const { data } = await api.get('/admin/users/roles')
+  return data
+}
+
+export async function provisionAccount(input: {
+  email: string
+  role: AssignableUserRole
+}): Promise<TemporaryCredentialResponse> {
+  const { data } = await api.post<TemporaryCredentialResponse>('/admin/users', input)
+  return data
+}
+
+export async function reissueTemporaryPassword(email: string): Promise<TemporaryCredentialResponse> {
+  const { data } = await api.post<TemporaryCredentialResponse>('/admin/users/temporary-password', { email })
+  return data
 }
 
 export type TwoFactorSetup = {

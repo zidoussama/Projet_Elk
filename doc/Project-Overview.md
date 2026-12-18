@@ -16,7 +16,7 @@ Express/Node.js backend, MongoDB, Elasticsearch, Logstash, and Kibana.
   persistent, per-user search history in MongoDB for rerunning queries.
 - Embeds a Kibana dashboard for interactive exploration.
 - Supports email/password authentication, TOTP two-factor authentication,
-  account/session management, and `analyst`/`admin` roles.
+  account/session management, and `analyst`/`admin`/`superadmin` roles.
 - Provides per-user in-app notifications through a notification center and an
   authenticated Socket.IO connection.
 
@@ -50,7 +50,8 @@ application roles are:
 | Role | Purpose |
 |---|---|
 | `analyst` | Default role for a LogSight account |
-| `admin` | Elevated Better Auth administrative permissions |
+| `admin` | Can manage Analyst accounts |
+| `superadmin` | Trusted bootstrap role with elevated administrative permissions |
 
 Custom application APIs require a valid Better Auth session unless a route
 explicitly documents otherwise. The client-side `sessionActive` cookie only

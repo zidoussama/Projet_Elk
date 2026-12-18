@@ -1,0 +1,116 @@
+.account-provisioning-main {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+
+.account-provisioning-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+
+.account-provisioning-grid h2,
+.account-provisioning-secret h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.account-provisioning-form {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+}
+
+.account-provisioning-form label {
+  display: grid;
+  gap: 7px;
+  color: #304860;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.account-provisioning-form input,
+.account-provisioning-form select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #d8e2ed;
+  border-radius: 7px;
+  background: #fff;
+  color: #304860;
+  font: inherit;
+}
+
+.account-provisioning-form input:focus-visible,
+.account-provisioning-form select:focus-visible {
+  outline: 2px solid #0b6570;
+  outline-offset: 2px;
+}
+
+.account-provisioning-feedback {
+  margin: 0;
+  font-size: 13px;
+}
+
+.account-provisioning-feedback.is-error,
+.account-provisioning-denied {
+  color: #9a303e;
+}
+
+.account-provisioning-feedback.is-success {
+  color: #226240;
+}
+
+.account-provisioning-secret-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 22px;
+}
+
+.account-provisioning-secret-value code {
+  overflow-wrap: anywhere;
+  color: #203b5e;
+  font-size: 15px;
+  user-select: all;
+}
+
+.account-provisioning-secret-value button {
+  flex: none;
+  gap: 7px;
+}
+
+.account-provisioning-denied {
+  padding: 24px;
+}
+
+.account-provisioning-denied h2,
+.account-provisioning-denied p {
+  margin: 0;
+}
+
+.account-provisioning-denied p {
+  margin-top: 8px;
+  color: #5e7083;
+}
+
+@media (max-width: 760px) {
+  .account-provisioning-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-provisioning-secret .account-settings-panel-header {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 500px) {
+  .account-provisioning-secret-value {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

@@ -11,7 +11,39 @@ function profileText(maxLength) {
 function getAdditionalUserFields() {
     return {
         firstName: profileText(80),
-        lastName: profileText(80)
+        lastName: profileText(80),
+        mustChangePassword: {
+            type: "boolean",
+            required: false,
+            defaultValue: false,
+            input: false
+        },
+        temporaryPasswordExpiresAt: {
+            type: "date",
+            required: false,
+            defaultValue: null,
+            input: false
+        },
+        passwordChangedAt: {
+            type: "date",
+            required: false,
+            defaultValue: null,
+            input: false
+        },
+        provisionedBy: {
+            type: "string",
+            required: false,
+            defaultValue: null,
+            input: false,
+            returned: false
+        },
+        bootstrapEmailPending: {
+            type: "boolean",
+            required: false,
+            defaultValue: false,
+            input: false,
+            returned: false
+        }
     };
 }
 

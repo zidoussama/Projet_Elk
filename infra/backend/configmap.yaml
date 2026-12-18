@@ -13,6 +13,9 @@ data:
   LOGSTASH_WATCH_DIR: /logs
   MAX_LOG_FILE_SIZE_MB: "100"
   ADMIN_USER_IDS: ""
+  BOOTSTRAP_ADMIN_EMAIL: ""
+  BOOTSTRAP_ADMIN_NAME: "Super Admin"
+  TEMP_PASSWORD_TTL_HOURS: "24"
   SMTP_HOST: "oussamazid30@gmail.com"
   SMTP_PORT: "587"
   SMTP_SECURE: "false"

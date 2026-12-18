@@ -65,11 +65,75 @@ The checked-in example contains placeholders and must not be applied directly.
 For production, use your cluster's secret manager instead of a committed
 Kubernetes `Secret` manifest.
 
-Password-reset email requires an SMTP provider: set `SMTP_HOST` and
-`SMTP_FROM` in `infra\backend\configmap.yaml`, and set both `SMTP_USER` and
-`SMTP_PASSWORD` in `infra\secrets.yaml` when the provider requires
-authentication. Until these are configured, password-reset email is
-unavailable.
+Account onboarding and password-reset email require an SMTP provider: set
+`SMTP_HOST` and `SMTP_FROM` in `infra\backend\configmap.yaml`, and set both
+`SMTP_USER` and `SMTP_PASSWORD` in `infra\secrets.yaml` when the provider
+requires authentication. Use TLS-capable SMTP settings. Until these are
+configured, the backend cannot deliver bootstrap or account credentials.
+
+## Initial administrator and user onboarding
+
+Set `BOOTSTRAP_ADMIN_EMAIL` in `infra\backend\configmap.yaml` to the initial
+Super Admin's email address and set `TEMP_PASSWORD_TTL_HOURS` to an integer
+from 1 through 720 (the default is 24). At startup, the backend generates a
+cryptographically random temporary password and emails it to the bootstrap
+address using the configured SMTP service. The user must change it after the
+first sign-in. Public sign-up is disabled; accounts are created by an
+administrator.
+
+The backend runs the idempotent MongoDB user-field migration on startup. To run
+it explicitly from the backend directory:
+
+```powershell
+npm run auth:migrate
+```
+
+The backend creates the configured Super Admin only if that email does not
+already belong to an account. If it finds the legacy `admin` bootstrap account,
+it promotes it to `superadmin`. A password already changed by the account owner
+is preserved; if first login is still pending, the backend generates and emails
+a fresh temporary password. Credentials expire according to
+`TEMP_PASSWORD_TTL_HOURS` and must be changed after first sign-in. If SMTP
+delivery fails, the backend keeps delivery marked as pending and fails startup;
+after fixing SMTP, restart the backend to generate and email a new credential.
+
+To retry a pending bootstrap credential manually from an interactive terminal,
+run this from `app\monitoring-backend`:
+
+```powershell
+npm run auth:bootstrap-admin
+```
+
+For the Kubernetes deployment, use an interactive terminal session:
+
+```powershell
+kubectl -n logsight exec -it deployment/backend -- npm run auth:bootstrap-admin
+```
+
+The command refuses non-interactive execution. It emails credentials only when
+creating the account or retrying a failed initial delivery; it never prints a
+password. The configured bootstrap account is promoted from legacy `admin` to
+the distinct `superadmin` role while preserving an already-changed password.
+`ADMIN_USER_IDS` may contain additional trusted Super Admin user IDs.
+
+The initial and provisioned passwords expire after the configured TTL. Users
+must choose a password with at least 12 characters, a letter, a number, and a
+special character before they can use application APIs. Account provisioning
+accepts an email address and role; the backend generates and emails the
+temporary password. Admins may create Analyst accounts; only Super Admins may
+create Admin accounts or reissue temporary credentials. Reissuing a credential
+revokes the target user's sessions. Admin accounts cannot delete a protected
+Super Admin account. Expired users can request a password-reset link from
+sign-in when SMTP is configured, or a Super Admin can reissue their temporary
+credential.
+
+The account collection needs unique email addresses. If the unique index
+cannot be created because the database already contains duplicate email
+addresses, resolve those duplicates before starting the backend or running
+the migration. To recover a lost bootstrap credential after a successful initial delivery,
+use the configured Better Auth email password-reset flow.
+The bootstrap flow does not reset existing accounts or overwrite their
+passwords.
 
 ## Local IP access
 
@@ -165,9 +229,8 @@ deleting PVCs can cause permanent data loss.
 - `infra\backend\configmap.yaml` contains non-secret runtime settings. The
   local ingress IP is not known until the ingress controller is installed, so
   update the auth and frontend URLs to that IP before using browser login.
-- `ADMIN_USER_IDS` starts empty. After creating the first account, add its
-  Better Auth user ID to `infra\backend\configmap.yaml` and restart the backend to
-  grant the initial administrator role.
+- `BOOTSTRAP_ADMIN_EMAIL` selects the initial administrator account. The
+  separate `ADMIN_USER_IDS` setting is for additional trusted Super Admin IDs.
 - Elasticsearch is internal-only but has security disabled. NetworkPolicies
   require a CNI that enforces Kubernetes NetworkPolicy.
 - The Kibana saved dashboard is not provisioned by this repository. Import the

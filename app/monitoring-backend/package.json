@@ -13,7 +13,9 @@
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "auth:migrate": "node src/scripts/migrateTemporaryPasswordFields.js",
+    "auth:bootstrap-admin": "node src/scripts/bootstrapAdmin.js"
   },
   "keywords": [],
   "author": "",

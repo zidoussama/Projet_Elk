@@ -21,10 +21,12 @@ The current configuration provides:
 - Email verification disabled for local development.
 - MongoDB-backed users, accounts, sessions, and verification records.
 - `analyst` as the default role.
-- `admin` as the elevated role.
-- Better Auth admin endpoints protected by the authenticated admin role.
+- `admin` for administrator access.
+- `superadmin` for the trusted bootstrap account and elevated access.
+- Better Auth admin endpoints protected by `admin` or trusted Super Admin access.
 - Startup migration from legacy `user`/`devops` to `analyst` and
-  `administrator` to `admin`; users with no role receive `analyst`.
+  `administrator` to `admin`; the configured bootstrap account is promoted
+  from `admin` to `superadmin`. Users with no role receive `analyst`.
 
 ## API documentation
 
@@ -209,54 +211,30 @@ The admin plugin uses:
 | Role | Meaning |
 |---|---|
 | `analyst` | Default role for LogSight accounts |
-| `admin` | Elevated role allowed to use admin operations |
+| `admin` | Can create Analyst accounts |
+| `superadmin` | Trusted bootstrap role; can create Admin accounts and reissue temporary credentials |
 
 Existing `user` and `devops` roles are migrated to `analyst`, and existing
 `administrator` roles are migrated to `admin` when the backend starts.
+The configured bootstrap account is promoted to `superadmin` on startup.
 
-### Bootstrap the first admin
+### Bootstrap the Super Admin
 
-After signing up, copy the user's `id` from the sign-up or session response.
-Add that ID to `.env`:
-
-```text
-ADMIN_USER_IDS=the-user-id
-```
-
-For multiple bootstrap administrators, use a comma-separated list:
+The backend creates the configured Super Admin when it starts, generates a
+cryptographically random temporary password, and emails it through SMTP.
+Configure these values and SMTP delivery before starting:
 
 ```text
-ADMIN_USER_IDS=first-user-id,second-user-id
+BOOTSTRAP_ADMIN_EMAIL=admin@example.com
+BOOTSTRAP_ADMIN_NAME=Super Admin
 ```
 
-Restart the backend after changing this variable. IDs listed in
-`ADMIN_USER_IDS` are treated as administrators.
-
-### Set a user's role
-
-Once an administrator session exists:
-
-```http
-POST {{baseUrl}}/api/auth/admin/set-role
-```
-
-```json
-{
-  "userId": "TARGET_USER_ID",
-  "role": "admin"
-}
-```
-
-To demote a user:
-
-```json
-{
-  "userId": "TARGET_USER_ID",
-  "role": "analyst"
-}
-```
-
-This request requires the administrator's session cookie and the `Origin` header.
+The generated password is emailed and must be changed at first sign-in.
+Existing configured bootstrap accounts with the legacy `admin` role are
+promoted to `superadmin` without resetting a password that has already been changed.
+`ADMIN_USER_IDS` can list additional trusted Super Admin IDs. Direct Better
+Auth role assignment and account-creation endpoints are blocked; use the
+protected `/api/admin/users` account-management endpoints instead.
 
 ### Other admin routes
 

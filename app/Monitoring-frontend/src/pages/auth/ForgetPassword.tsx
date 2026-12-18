@@ -6,6 +6,7 @@ import api from '../../api/axios'
 
 type ForgetPasswordProps = {
   initialEmail: string
+  initialToken?: string
   onClose: () => void
   onPasswordReset: () => void
 }
@@ -14,12 +15,13 @@ type ResetStep = 'email' | 'code' | 'password'
 
 export default function ForgetPassword({
   initialEmail,
+  initialToken = '',
   onClose,
   onPasswordReset,
 }: ForgetPasswordProps) {
-  const [step, setStep] = useState<ResetStep>('email')
+  const [step, setStep] = useState<ResetStep>(initialToken ? 'password' : 'email')
   const [email, setEmail] = useState(initialEmail)
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(initialToken)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
@@ -70,8 +72,13 @@ export default function ForgetPassword({
     setError('')
     setNotice('')
 
-    if (password.length < 8) {
-      setError('Your password must be at least 8 characters long.')
+    if (
+      password.length < 12 ||
+      !/[a-z]/i.test(password) ||
+      !/\d/.test(password) ||
+      !/[^a-z\d]/i.test(password)
+    ) {
+      setError('Use at least 12 characters with a letter, a number, and a special character.')
       return
     }
 
@@ -197,10 +204,10 @@ export default function ForgetPassword({
               id="new-password"
               type="password"
               autoComplete="new-password"
-              placeholder="At least 8 characters"
+              placeholder="12+ characters with letters, numbers and a special character"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              minLength={8}
+              minLength={12}
               required
               disabled={loading}
               autoFocus
@@ -213,7 +220,7 @@ export default function ForgetPassword({
               placeholder="Enter your new password again"
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
-              minLength={8}
+              minLength={12}
               required
               disabled={loading}
             />

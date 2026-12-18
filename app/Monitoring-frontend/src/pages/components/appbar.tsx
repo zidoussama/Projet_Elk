@@ -10,6 +10,7 @@ import {
   Search,
   Settings,
   Upload,
+  Users,
 } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Cookies from 'js-cookie'
@@ -43,6 +44,12 @@ function AppBar({
   const name = userName ?? account?.name
   const role = userRole ?? formatAccountRole(account?.role)
   const image = userImage === undefined ? account?.image : userImage
+  const isPasswordChangeRequired = account?.mustChangePassword === true
+  const visibleNavigation = isPasswordChangeRequired
+    ? []
+    : account?.role === 'admin' || account?.role === 'superadmin'
+      ? [...navigation, { label: 'Users' as const, href: '#admin-users', icon: Users }]
+      : navigation
   const initials = name?.trim().split(/\s+/).slice(0, 2)
     .map((word) => Array.from(word)[0]).join('').toUpperCase()
 
@@ -108,7 +115,7 @@ function AppBar({
       </a>
 
       <nav className="dashboard-nav" aria-label="Main navigation">
-        {navigation.map(({ label, href, icon: Icon }) => (
+        {visibleNavigation.map(({ label, href, icon: Icon }) => (
           <a
             className={`dashboard-nav-link${label === activeItem ? ' is-active' : ''}`}
             href={href}
@@ -122,7 +129,7 @@ function AppBar({
       </nav>
 
       <div className="dashboard-account-actions" ref={accountActionsRef} onKeyDown={handleProfileMenuKeyDown}>
-        <NotificationCenter />
+        {!isPasswordChangeRequired && <NotificationCenter />}
         <button
           className="dashboard-account"
           type="button"
@@ -155,14 +162,16 @@ function AppBar({
               </div>
             </div>
             <div className="dashboard-profile-actions">
-              <a className="dashboard-profile-menu-item" href="#settings" role="menuitem" onClick={closeMenu}>
-                <Settings size={17} strokeWidth={1.8} aria-hidden="true" />
-                <span className="dashboard-profile-menu-copy">
-                  <strong>Account settings</strong>
-                  <small>Profile, security and preferences</small>
-                </span>
-                <ChevronsRight className="dashboard-profile-menu-chevron" size={16} aria-hidden="true" />
-              </a>
+              {!isPasswordChangeRequired && (
+                <a className="dashboard-profile-menu-item" href="#settings" role="menuitem" onClick={closeMenu}>
+                  <Settings size={17} strokeWidth={1.8} aria-hidden="true" />
+                  <span className="dashboard-profile-menu-copy">
+                    <strong>Account settings</strong>
+                    <small>Profile, security and preferences</small>
+                  </span>
+                  <ChevronsRight className="dashboard-profile-menu-chevron" size={16} aria-hidden="true" />
+                </a>
+              )}
               <button
                 className="dashboard-profile-menu-item dashboard-signout-item"
                 type="button"

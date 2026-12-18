@@ -1,10 +1,10 @@
 const nodemailer = require("nodemailer");
 
-async function sendResetPasswordEmail({ user, url }) {
-    const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD, SMTP_FROM } = process.env;
+function createSmtpTransporter(messagePrefix) {
+    const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD } = process.env;
 
-    if (!SMTP_HOST || !SMTP_FROM) {
-        throw new Error("Password reset email requires SMTP_HOST and SMTP_FROM to be configured");
+    if (!SMTP_HOST || !process.env.SMTP_FROM) {
+        throw new Error(`${messagePrefix} requires SMTP_HOST and SMTP_FROM to be configured`);
     }
 
     if ((SMTP_USER && !SMTP_PASSWORD) || (!SMTP_USER && SMTP_PASSWORD)) {
@@ -16,18 +16,49 @@ async function sendResetPasswordEmail({ user, url }) {
         throw new Error("SMTP_PORT must be a valid port number");
     }
 
-    const transporter = nodemailer.createTransport({
+    return nodemailer.createTransport({
         host: SMTP_HOST,
         port,
         secure: SMTP_SECURE === "true",
         ...(SMTP_USER ? { auth: { user: SMTP_USER, pass: SMTP_PASSWORD } } : {})
     });
+}
+
+async function sendResetPasswordEmail({ user, url }) {
+    const transporter = createSmtpTransporter("Password reset email");
 
     await transporter.sendMail({
-        from: SMTP_FROM,
+        from: process.env.SMTP_FROM,
         to: user.email,
         subject: "Reset your Monitoring Backend password",
         text: `Use this link to reset your password: ${url}`
+    });
+}
+
+async function sendTemporaryPasswordEmail({ user, temporaryPassword, expiresAt }) {
+    if (typeof temporaryPassword !== "string" || !temporaryPassword) {
+        throw new Error("A generated temporary password is required before sending account credentials");
+    }
+    if (!(expiresAt instanceof Date) || Number.isNaN(expiresAt.getTime())) {
+        throw new Error("A valid temporary-password expiry is required before sending account credentials");
+    }
+
+    const transporter = createSmtpTransporter("Temporary credential email");
+    await transporter.sendMail({
+        from: process.env.SMTP_FROM,
+        to: user.email,
+        subject: "Your temporary LogSight password",
+        text: [
+            `Hello ${user.name},`,
+            "",
+            "A LogSight account has been created for you.",
+            `Email: ${user.email}`,
+            `Temporary password: ${temporaryPassword}`,
+            `Expires: ${expiresAt.toISOString()}`,
+            "",
+            "Sign in and change this password before using the application.",
+            "If you did not expect this message, contact your LogSight administrator."
+        ].join("\n")
     });
 }
 
@@ -42,5 +73,6 @@ function getEmailPasswordOptions() {
 
 module.exports = {
     getEmailPasswordOptions,
-    sendResetPasswordEmail
+    sendResetPasswordEmail,
+    sendTemporaryPasswordEmail
 };

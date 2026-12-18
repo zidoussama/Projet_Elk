@@ -26,7 +26,7 @@ router.get("/:id/status", authenticate, async (req, res) => {
     }
 });
 
-router.get("/stream", (req, res) => {
+router.get("/stream", authenticate, (req, res) => {
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");

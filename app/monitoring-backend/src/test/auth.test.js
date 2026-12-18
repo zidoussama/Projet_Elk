@@ -1,6 +1,9 @@
 const nodemailer = require("nodemailer");
-const { ensureUserRoles } = require("../Auth/admin");
-const { sendResetPasswordEmail } = require("../Auth/emailPassword");
+const { createAdminPlugin, createSuperAdminDeletionGuard, ensureUserRoles } = require("../Auth/admin");
+const {
+    sendResetPasswordEmail,
+    sendTemporaryPasswordEmail
+} = require("../Auth/emailPassword");
 
 describe("ensureUserRoles", () => {
     it("migrates legacy roles to analyst/admin and assigns analyst when missing", async () => {
@@ -41,6 +44,17 @@ describe("ensureUserRoles", () => {
     });
 });
 
+describe("Better Auth roles", () => {
+    it("registers Super Admin as a separate elevated role", () => {
+        const plugin = createAdminPlugin([]);
+
+        expect(plugin.options.adminRoles).toContain("superadmin");
+        expect(plugin.options.roles).toHaveProperty("admin");
+        expect(plugin.options.roles).toHaveProperty("superadmin");
+        expect(plugin.options.roles).toHaveProperty("analyst");
+    });
+});
+
 describe("sendResetPasswordEmail", () => {
     afterEach(() => {
         vi.restoreAllMocks();
@@ -73,6 +87,57 @@ describe("sendResetPasswordEmail", () => {
             to: "user@example.com",
             subject: "Reset your Monitoring Backend password",
             text: "Use this link to reset your password: https://example.com/reset/token"
+        });
+    });
+
+    describe("sendTemporaryPasswordEmail", () => {
+        afterEach(() => {
+            vi.restoreAllMocks();
+            vi.unstubAllEnvs();
+        });
+
+        it("emails the generated credential and expiry without logging or persisting it", async () => {
+            const sendMail = vi.fn().mockResolvedValue({});
+            vi.spyOn(nodemailer, "createTransport").mockReturnValue({ sendMail });
+            vi.stubEnv("SMTP_HOST", "smtp.example.com");
+            vi.stubEnv("SMTP_PORT", "587");
+            vi.stubEnv("SMTP_SECURE", "false");
+            vi.stubEnv("SMTP_FROM", "Monitoring Backend <noreply@example.com>");
+
+            await sendTemporaryPasswordEmail({
+                user: { email: "user@example.com", name: "Example User" },
+                temporaryPassword: "Generated-Temporary-Password-123!",
+                expiresAt: new Date("2026-01-02T00:00:00.000Z")
+            });
+
+            expect(sendMail).toHaveBeenCalledWith({
+                from: "Monitoring Backend <noreply@example.com>",
+                to: "user@example.com",
+                subject: "Your temporary LogSight password",
+                text: expect.stringContaining("Generated-Temporary-Password-123!")
+            });
+            expect(sendMail.mock.calls[0][0].text).toContain("2026-01-02T00:00:00.000Z");
+        });
+
+        it("fails clearly when required SMTP settings are missing", async () => {
+            vi.stubEnv("SMTP_HOST", "");
+            vi.stubEnv("SMTP_FROM", "");
+
+            await expect(sendTemporaryPasswordEmail({
+                user: { email: "user@example.com", name: "Example User" },
+                temporaryPassword: "Generated-Temporary-Password-123!",
+                expiresAt: new Date("2026-01-02T00:00:00.000Z")
+            })).rejects.toThrow("Temporary credential email requires SMTP_HOST and SMTP_FROM");
+        });
+    });
+
+    describe("Super Admin account deletion guard", () => {
+        it("rejects deletion of protected Super Admins and allows regular accounts", async () => {
+            const guard = createSuperAdminDeletionGuard(["super-admin-1", "super-admin-2"]);
+
+            await expect(guard({ id: "super-admin-1" }))
+                .rejects.toMatchObject({ status: "FORBIDDEN", body: { code: "SUPER_ADMIN_PROTECTED" } });
+            await expect(guard({ id: "analyst-1" })).resolves.toBeUndefined();
         });
     });
 

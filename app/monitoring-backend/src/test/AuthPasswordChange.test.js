@@ -1,7 +1,10 @@
 const { APIError } = require("better-auth/api");
 const notificationService = require("../services/notificationService");
 const createNotificationMock = vi.spyOn(notificationService, "createNotification");
-const { notifyPasswordChanged } = require("../Auth/passwordChange");
+const {
+    clearTemporaryPasswordState,
+    notifyPasswordChanged
+} = require("../Auth/passwordChange");
 const { handleTwoFactorUserUpdate } = require("../Auth/twoFactor");
 
 describe("password-change auth notifications", () => {
@@ -115,5 +118,48 @@ describe("password-change auth notifications", () => {
             error.message
         );
         consoleError.mockRestore();
+    });
+
+    it("clears the temporary-password state only after Better Auth confirms a password change", async () => {
+        const updateOne = vi.fn().mockResolvedValue({ matchedCount: 1 });
+        const insertOne = vi.fn().mockResolvedValue({ acknowledged: true });
+        const database = {
+            collection: vi.fn((name) => name === "user" ? { updateOne } : { insertOne })
+        };
+
+        const userId = "507f1f77bcf86cd799439011";
+        await clearTemporaryPasswordState(database, userId, "password_change_completed");
+
+        const [filter, update] = updateOne.mock.calls[0];
+        expect(filter.$or).toEqual([
+            { id: userId },
+            { _id: userId },
+            { _id: expect.objectContaining({ _bsontype: "ObjectId" }) }
+        ]);
+        expect(filter.$or[2]._id.toHexString()).toBe(userId);
+        expect(update).toEqual({
+            $set: {
+                mustChangePassword: false,
+                temporaryPasswordExpiresAt: null,
+                passwordChangedAt: expect.any(Date),
+                bootstrapEmailPending: false
+            }
+        });
+        expect(insertOne).toHaveBeenCalledWith(expect.objectContaining({
+            eventType: "password_change_completed",
+            actorUserId: userId,
+            targetUserId: userId
+        }));
+    });
+
+    it("keeps the operation failed when the account state cannot be updated", async () => {
+        const updateOne = vi.fn().mockResolvedValue({ matchedCount: 0 });
+        const database = {
+            collection: vi.fn().mockReturnValue({ updateOne })
+        };
+
+        await expect(clearTemporaryPasswordState(database, "missing-user", "password_change_completed"))
+            .rejects.toThrow("Unable to update the authenticated account");
+        expect(database.collection).toHaveBeenCalledTimes(1);
     });
 });

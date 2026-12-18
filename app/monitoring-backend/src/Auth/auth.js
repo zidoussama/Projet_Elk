@@ -1,13 +1,19 @@
 const { betterAuth } = require("better-auth");
 const { mongodbAdapter } = require("@better-auth/mongo-adapter");
 const { openAPI } = require("better-auth/plugins");
-const { createAdminPlugin } = require("./admin");
+const { createAdminPlugin, createSuperAdminDeletionGuard } = require("./admin");
 const { getEmailPasswordOptions } = require("./emailPassword");
-const { createPasswordChangedHook } = require("./passwordChange");
+const {
+    clearTemporaryPasswordState,
+    createPasswordChangedHook,
+    createPasswordPolicyHook
+} = require("./passwordChange");
 const { getAdditionalUserFields } = require("./profile");
 const { createTwoFactorPlugin, handleTwoFactorUserUpdate } = require("./twoFactor");
+const { recordAuthAuditEvent } = require("../services/authAudit");
+const { getTemporaryPasswordTtlHours } = require("./temporaryPassword");
 
-function createAuth(mongoDatabase) {
+function createAuth(mongoDatabase, { adminUserIds = [] } = {}) {
     if (!mongoDatabase) {
         throw new Error("MongoDB database connection is required for Better Auth");
     }
@@ -19,6 +25,15 @@ function createAuth(mongoDatabase) {
     if (!process.env.BETTER_AUTH_URL) {
         throw new Error("Better Auth configuration failed: BETTER_AUTH_URL is not configured");
     }
+
+    getTemporaryPasswordTtlHours();
+
+    const emailPasswordOptions = getEmailPasswordOptions();
+    emailPasswordOptions.disableSignUp = true;
+    emailPasswordOptions.revokeSessionsOnPasswordReset = true;
+    emailPasswordOptions.onPasswordReset = async ({ user }) => {
+        await clearTemporaryPasswordState(mongoDatabase, user.id, "password_reset_completed");
+    };
 
     return betterAuth({
         appName: "Monitoring Backend",
@@ -35,16 +50,42 @@ function createAuth(mongoDatabase) {
         databaseHooks: {
             user: {
                 update: {
-                    after: handleTwoFactorUserUpdate
+                    after: async (user, context) => {
+                        await handleTwoFactorUserUpdate(user, context);
+
+                        if (context?.path === "/admin/set-role") {
+                            await recordAuthAuditEvent(mongoDatabase, {
+                                eventType: "role_assigned",
+                                actorUserId: context?.context?.session?.user?.id,
+                                targetUserId: user.id,
+                                role: user.role
+                            });
+                        }
+                    }
                 }
+            },
+            delete: {
+                before: createSuperAdminDeletionGuard(adminUserIds)
             }
         },
-        emailAndPassword: getEmailPasswordOptions(),
+        emailAndPassword: emailPasswordOptions,
+        rateLimit: {
+            enabled: true,
+            window: 60,
+            max: 100,
+            storage: "database",
+            customRules: {
+                "/sign-in/email": { window: 60, max: 5 },
+                "/change-password": { window: 60, max: 5 },
+                "/request-password-reset": { window: 60, max: 3 }
+            }
+        },
         hooks: {
-            after: createPasswordChangedHook()
+            before: createPasswordPolicyHook(),
+            after: createPasswordChangedHook(mongoDatabase)
         },
         plugins: [
-            createAdminPlugin(),
+            createAdminPlugin(adminUserIds),
             createTwoFactorPlugin(),
             openAPI({
                 path: "/reference",

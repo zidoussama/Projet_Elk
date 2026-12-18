@@ -6,6 +6,7 @@ export type AppNavItem =
   | 'History'
   | 'Kibana'
   | 'metrics'
+  | 'Users'
   | 'Settings'
 
 export interface AppBarProps {

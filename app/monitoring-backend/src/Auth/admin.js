@@ -1,22 +1,54 @@
 const { admin } = require("better-auth/plugins");
-const { adminAc, userAc } = require("better-auth/plugins/admin/access");
+const { defaultAc, userAc } = require("better-auth/plugins/admin/access");
+const { APIError } = require("better-auth/api");
 
-function getAdminUserIds() {
-    return (process.env.ADMIN_USER_IDS || "")
+const administratorAccess = defaultAc.newRole({
+    user: [
+        "create",
+        "list",
+        "ban",
+        "impersonate",
+        "delete",
+        "set-email",
+        "set-phone",
+        "get",
+        "update"
+    ],
+    session: ["list", "revoke", "delete"]
+});
+
+function getAdminUserIds(additionalIds = []) {
+    const configuredIds = (process.env.ADMIN_USER_IDS || "")
         .split(",")
         .map(userId => userId.trim())
         .filter(Boolean);
+
+    return [...new Set([...configuredIds, ...additionalIds].filter(Boolean))];
 }
 
-function createAdminPlugin() {
+function createSuperAdminDeletionGuard(superAdminIds = []) {
+    const protectedIds = new Set(superAdminIds);
+
+    return async (user) => {
+        if (protectedIds.has(user.id)) {
+            throw new APIError("FORBIDDEN", {
+                code: "SUPER_ADMIN_PROTECTED",
+                message: "Super Admin accounts cannot be deleted."
+            });
+        }
+    };
+}
+
+function createAdminPlugin(adminUserIds = getAdminUserIds()) {
     return admin({
         defaultRole: "analyst",
-        adminRoles: ["admin"],
+        adminRoles: ["admin", "superadmin"],
         roles: {
             analyst: userAc,
-            admin: adminAc
+            admin: administratorAccess,
+            superadmin: administratorAccess
         },
-        adminUserIds: getAdminUserIds()
+        adminUserIds
     });
 }
 
@@ -55,6 +87,8 @@ async function ensureUserRoles(mongoDatabase) {
 }
 
 module.exports = {
+    createSuperAdminDeletionGuard,
     createAdminPlugin,
+    getAdminUserIds,
     ensureUserRoles
 };

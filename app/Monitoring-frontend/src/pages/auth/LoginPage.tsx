@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BarChart3, Eye, EyeOff } from 'lucide-react'
 import axios from 'axios'
@@ -6,24 +6,84 @@ import api from '../../api/axios'
 import ForgetPassword from './ForgetPassword'
 import Cookies from 'js-cookie';
 import TwoFactorVerificationDialog from './2FAPage'
+import PsswordChangePopUp from './PsswordChangePopUp'
 
 export default function LoginPage() {
+  const [resetLinkParams] = useState(() => {
+    const url = new URL(window.location.href)
+    return {
+      token: url.searchParams.get('token') ?? '',
+      error: url.searchParams.get('error') ?? '',
+    }
+  })
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(true)
   const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(() =>
+    resetLinkParams.error === 'INVALID_TOKEN'
+      ? 'This password reset link is invalid or expired. Request a new reset email.'
+      : '',
+  )
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
-  const [isForgetPasswordOpen, setIsForgetPasswordOpen] = useState(false)
+  const [isForgetPasswordOpen, setIsForgetPasswordOpen] = useState(Boolean(resetLinkParams.token))
   const [isTwoFactorOpen, setIsTwoFactorOpen] = useState(false)
+  const [isPasswordChangeOpen, setIsPasswordChangeOpen] = useState(false)
+  const [temporaryPasswordExpiresAt, setTemporaryPasswordExpiresAt] = useState<string | null>(null)
+  const [temporaryPasswordForChange, setTemporaryPasswordForChange] = useState('')
+  const [resetToken, setResetToken] = useState(resetLinkParams.token)
 
-  function completeSignIn() {
-    setSuccess('Signed in successfully.')
-    setIsTwoFactorOpen(false)
-    // Keep only a UI routing flag; API authentication uses Better Auth's session cookie.
-    Cookies.set('sessionActive', 'true', { expires: rememberMe ? 7 : undefined })
-    window.location.href = '#dashboard'
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (resetLinkParams.token || resetLinkParams.error) {
+      url.searchParams.delete('token')
+      url.searchParams.delete('error')
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${url.pathname}${url.search}${url.hash}`,
+      )
+    }
+  }, [resetLinkParams])
+
+  async function completeSignIn() {
+    setError('')
+    setLoading(true)
+    try {
+      const { data } = await api.get<{
+        user?: {
+          mustChangePassword?: boolean
+          temporaryPasswordExpiresAt?: string | null
+        }
+      } | null>('/auth/get-session')
+      if (!data?.user) {
+        throw new Error('Unable to verify the signed-in account.')
+      }
+
+      setIsTwoFactorOpen(false)
+      if (data.user.mustChangePassword) {
+        Cookies.remove('sessionActive')
+        setTemporaryPasswordExpiresAt(data.user.temporaryPasswordExpiresAt ?? null)
+        setTemporaryPasswordForChange(password)
+        setPassword('')
+        setIsPasswordChangeOpen(true)
+        return
+      }
+
+      setSuccess('Signed in successfully.')
+      // Keep only a UI routing flag; API authentication uses Better Auth's session cookie.
+      Cookies.set('sessionActive', 'true', { expires: rememberMe ? 7 : undefined })
+      window.location.hash = '#dashboard'
+    } catch (sessionError) {
+      setError(
+        sessionError instanceof Error
+          ? sessionError.message
+          : 'Unable to verify the signed-in account. Please try again.',
+      )
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -52,9 +112,18 @@ export default function LoginPage() {
         return
       }
 
-      completeSignIn()
+      await completeSignIn()
     } catch (submitError) {
       if (axios.isAxiosError<{ message?: string; error?: string }>(submitError)) {
+        if (submitError.response?.status === 401) {
+          setPassword('')
+          setShowPassword(false)
+          setError(
+            'Email or password is incorrect. For first sign-in, use the latest temporary-password email. If you no longer have it, choose Forgot password.',
+          )
+          return
+        }
+
         setError(
           submitError.response?.data.message ??
           submitError.response?.data.error ??
@@ -71,6 +140,22 @@ export default function LoginPage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  function finishFirstLoginPasswordChange() {
+    setIsPasswordChangeOpen(false)
+    setPassword('')
+    setTemporaryPasswordForChange('')
+    setTemporaryPasswordExpiresAt(null)
+    setSuccess('Password updated. You are signed in.')
+    Cookies.set('sessionActive', 'true', { expires: rememberMe ? 7 : undefined })
+    window.location.hash = '#dashboard'
+  }
+
+  function openPasswordRecovery() {
+    setIsPasswordChangeOpen(false)
+    setResetToken('')
+    setIsForgetPasswordOpen(true)
   }
 
   return (
@@ -166,6 +251,7 @@ export default function LoginPage() {
                 onClick={() => {
                   setError('')
                   setSuccess('')
+                  setResetToken('')
                   setIsForgetPasswordOpen(true)
                 }}
                 disabled={loading || isTwoFactorOpen}
@@ -220,9 +306,14 @@ export default function LoginPage() {
       {isForgetPasswordOpen && (
         <ForgetPassword
           initialEmail={email}
-          onClose={() => setIsForgetPasswordOpen(false)}
+          initialToken={resetToken}
+          onClose={() => {
+            setIsForgetPasswordOpen(false)
+            setResetToken('')
+          }}
           onPasswordReset={() => {
             setIsForgetPasswordOpen(false)
+            setResetToken('')
             setSuccess('Password changed successfully. You can now sign in.')
           }}
         />
@@ -232,6 +323,15 @@ export default function LoginPage() {
         <TwoFactorVerificationDialog
           onCancel={() => setIsTwoFactorOpen(false)}
           onVerified={completeSignIn}
+        />
+      )}
+
+      {isPasswordChangeOpen && (
+        <PsswordChangePopUp
+          currentPassword={temporaryPasswordForChange}
+          expiresAt={temporaryPasswordExpiresAt}
+          onChanged={finishFirstLoginPasswordChange}
+          onRequestPasswordRecovery={openPasswordRecovery}
         />
       )}
     </main>

@@ -19,7 +19,12 @@ const notificationRoutes = require("./routes/notificationRoutes");
 const healthRoutes = require("./routes/health");
 const { mountSwagger } = require("./config/swagger");
 const { initializeNotificationSocket } = require("./sockets/notificationSocket");
-const { ensureUserRoles } = require("./Auth/admin");
+const { ensureUserRoles, getAdminUserIds } = require("./Auth/admin");
+const { ensureTemporaryPasswordSchema } = require("./Auth/temporaryPasswordSchema");
+const adminUserRoutes = require("./routes/adminUserRoutes");
+const { guardBetterAuthRoute } = require("./middleware/AuthMiddleware");
+const { sendTemporaryPasswordEmail } = require("./Auth/emailPassword");
+const { bootstrapSuperAdmin, findUserByEmail } = require("./services/accountProvisioning");
 
 const app = express();
 const httpServer = createServer(app);
@@ -61,18 +66,47 @@ async function startServer() {
 
         console.log("MongoDB connected successfully");
 
+        const mongoDatabase = mongoose.connection.db;
+        await ensureTemporaryPasswordSchema(mongoDatabase);
+        await ensureUserRoles(mongoDatabase);
+
+        const bootstrapAdminEmail = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
+        if (!bootstrapAdminEmail) {
+            throw new Error("BOOTSTRAP_ADMIN_EMAIL must be configured before starting the backend");
+        }
+
+        const { createAuth } = await import("../src/Auth/auth.js");
+        const existingBootstrapAdmin = await findUserByEmail(mongoDatabase, bootstrapAdminEmail);
+        const bootstrapAuth = createAuth(mongoDatabase, {
+            adminUserIds: getAdminUserIds(
+                ["admin", "superadmin"].includes(existingBootstrapAdmin?.role)
+                    ? [existingBootstrapAdmin.id]
+                    : []
+            )
+        });
+        const bootstrapResult = await bootstrapSuperAdmin({
+            auth: bootstrapAuth,
+            database: mongoDatabase,
+            email: bootstrapAdminEmail,
+            name: process.env.BOOTSTRAP_ADMIN_NAME?.trim() || "Super Admin",
+            sendTemporaryPasswordEmail
+        });
+        const superAdminIds = getAdminUserIds([bootstrapResult.userId]);
+
         // 2. Initialize Better Auth using existing Mongoose connection
         const { fromNodeHeaders, toNodeHandler } = await import("better-auth/node");
-        const { createAuth } = await import("../src/Auth/auth.js");
-        const auth = createAuth(mongoose.connection.db);
+        const auth = createAuth(mongoDatabase, { adminUserIds: superAdminIds });
         app.locals.auth = auth;
         app.locals.fromNodeHeaders = fromNodeHeaders;
+        app.locals.mongoDatabase = mongoDatabase;
+        app.locals.superAdminIds = new Set(superAdminIds);
+        app.locals.sendTemporaryPasswordEmail = sendTemporaryPasswordEmail;
         initializeNotificationSocket(io, { auth, fromNodeHeaders });
-        await ensureUserRoles(mongoose.connection.db);
 
         // 3. Mount Better Auth BEFORE express.json()
         app.all(
             "/api/auth/*splat",
+            guardBetterAuthRoute,
             toNodeHandler(auth)
         );
 
@@ -108,6 +142,7 @@ async function startServer() {
         app.use("/api/logs", statusRoutes);
         app.use("/api/dashboard", dashboardRoutes);
         app.use("/api/notifications", notificationRoutes);
+        app.use("/api/admin/users", adminUserRoutes);
         app.use("/health", healthRoutes);
 
         // ==========================
