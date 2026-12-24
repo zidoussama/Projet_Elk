@@ -16,7 +16,7 @@ data:
   BOOTSTRAP_ADMIN_EMAIL: "pwlo.team@gmail.com"
   BOOTSTRAP_ADMIN_NAME: "Super Admin"
   TEMP_PASSWORD_TTL_HOURS: "24"
-  SMTP_HOST: "oussamazid30@gmail.com"
+  SMTP_HOST: "smtp.gmail.com"
   SMTP_PORT: "587"
   SMTP_SECURE: "false"
   SMTP_FROM: "oussamazid30@gmail.com"
