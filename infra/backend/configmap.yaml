@@ -6,14 +6,14 @@ metadata:
 data:
   NODE_ENV: production
   PORT: "3000"
-  FRONTEND_URL: http://127.0.0.1:30080
-  BETTER_AUTH_URL: http://127.0.0.1:30080
-  BACKEND_URL: http://127.0.0.1:30080
+  FRONTEND_URL: http://localhost:30080
+  BETTER_AUTH_URL: http://localhost:30080
+  BACKEND_URL: http://localhost:30080
   ELASTICSEARCH_URL: http://elasticsearch:9200
   LOGSTASH_WATCH_DIR: /logs
   MAX_LOG_FILE_SIZE_MB: "100"
   ADMIN_USER_IDS: ""
-  BOOTSTRAP_ADMIN_EMAIL: ""
+  BOOTSTRAP_ADMIN_EMAIL: "pwlo.team@gmail.com"
   BOOTSTRAP_ADMIN_NAME: "Super Admin"
   TEMP_PASSWORD_TTL_HOURS: "24"
   SMTP_HOST: "oussamazid30@gmail.com"
