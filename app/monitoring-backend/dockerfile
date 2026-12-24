@@ -1,3 +1,4 @@
+
 FROM node:24-alpine
 
 WORKDIR /app
@@ -5,14 +6,12 @@ WORKDIR /app
 RUN npm install -g npm@latest
 
 COPY package*.json ./
-
 RUN npm install
 
 COPY . .
 
-# Give the node user ownership of the application
-RUN mkdir -p /app/docs && \
-    chown -R node:node /app
+# Give node ownership of the entire application
+RUN chown -R 1000:1000 /app
 
 USER node
 
