@@ -68,7 +68,7 @@ describe("sendResetPasswordEmail", () => {
         vi.stubEnv("SMTP_PORT", "465");
         vi.stubEnv("SMTP_SECURE", "true");
         vi.stubEnv("SMTP_USER", "mailer");
-        vi.stubEnv("SMTP_PASSWORD", "secret");
+        vi.stubEnv("SMTP_PASSWORD", "se cre t");
         vi.stubEnv("SMTP_FROM", "Monitoring Backend <noreply@example.com>");
 
         await sendResetPasswordEmail({

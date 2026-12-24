@@ -84,13 +84,32 @@ async function startServer() {
                     : []
             )
         });
-        const bootstrapResult = await bootstrapSuperAdmin({
-            auth: bootstrapAuth,
-            database: mongoDatabase,
-            email: bootstrapAdminEmail,
-            name: process.env.BOOTSTRAP_ADMIN_NAME?.trim() || "Super Admin",
-            sendTemporaryPasswordEmail
-        });
+        let bootstrapResult;
+        try {
+            bootstrapResult = await bootstrapSuperAdmin({
+                auth: bootstrapAuth,
+                database: mongoDatabase,
+                email: bootstrapAdminEmail,
+                name: process.env.BOOTSTRAP_ADMIN_NAME?.trim() || "Super Admin",
+                sendTemporaryPasswordEmail
+            });
+        } catch (error) {
+            if (error?.code !== "TEMPORARY_CREDENTIAL_DELIVERY_FAILED") {
+                throw error;
+            }
+
+            const pendingBootstrapAdmin = await findUserByEmail(mongoDatabase, bootstrapAdminEmail);
+            if (!pendingBootstrapAdmin) {
+                throw error;
+            }
+
+            bootstrapResult = {
+                created: false,
+                userId: pendingBootstrapAdmin.id,
+                emailSent: false
+            };
+            console.error("Super Admin credential email delivery failed; retrying will occur on the next restart.");
+        }
         const superAdminIds = getAdminUserIds([bootstrapResult.userId]);
 
         // 2. Initialize Better Auth using existing Mongoose connection

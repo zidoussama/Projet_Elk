@@ -16,11 +16,13 @@ function createSmtpTransporter(messagePrefix) {
         throw new Error("SMTP_PORT must be a valid port number");
     }
 
+    const password = SMTP_PASSWORD?.replace(/\s+/g, "");
+
     return nodemailer.createTransport({
         host: SMTP_HOST,
         port,
         secure: SMTP_SECURE === "true",
-        ...(SMTP_USER ? { auth: { user: SMTP_USER, pass: SMTP_PASSWORD } } : {})
+        ...(SMTP_USER ? { auth: { user: SMTP_USER, pass: password } } : {})
     });
 }
 
