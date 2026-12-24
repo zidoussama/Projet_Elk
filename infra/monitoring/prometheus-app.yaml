@@ -4,6 +4,7 @@ kind: Application
 metadata:
   name: prometheus
   namespace: argocd
+
 spec:
   project: default
 
@@ -18,6 +19,12 @@ spec:
 
         pushgateway:
           enabled: false
+
+        prometheus-node-exporter:
+          enabled: true
+          hostRootFsMount:
+            enabled: true
+            mountPropagation: None
 
         server:
           persistentVolume:
