@@ -13,7 +13,7 @@ spec:
     chart: prometheus
     targetRevision: "*"
     helm:
-      values: |
+      values: 
         alertmanager:
           enabled: false
 
