@@ -26,6 +26,14 @@ spec:
           env:
             - name: ELASTICSEARCH_HOSTS
               value: http://elasticsearch:9200
+              ## Kibana configuration options
+            - name: SERVER_BASEPATH
+              value: /kibana
+            - name: SERVER_REWRITEBASEPATH
+              value: "true"
+            - name: SERVER_PUBLICBASEURL
+              value: /kibana
+              ####
             - name: NODE_OPTIONS
               value: --max-old-space-size=512
           startupProbe:

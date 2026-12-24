@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   Activity,
   AlertTriangle,
+  BarChart3,
   ChevronRight,
   ExternalLink,
   FileText,
@@ -362,6 +363,11 @@ function Dashboard() {
               <a className="quick-action" href="#kibana">
                 <span className="quick-action-icon action-gold"><FileText size={16} /></span>
                 <span className="quick-action-copy"><strong>Open Kibana</strong><small>Explore advanced visualizations</small></span>
+                <ExternalLink size={13} />
+              </a>
+              <a className="quick-action" href="#metrics">
+                <span className="quick-action-icon action-gold"><BarChart3 size={16} /></span>
+                <span className="quick-action-copy"><strong>View Metrics</strong><small>Explore system performance</small></span>
                 <ExternalLink size={13} />
               </a>
             </div>

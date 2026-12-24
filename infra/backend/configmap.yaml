@@ -20,3 +20,5 @@ data:
   SMTP_PORT: "587"
   SMTP_SECURE: "false"
   SMTP_FROM: "oussamazid30@gmail.com"
+  KIBANA_URL: "/kibana/app/dashboards#/view/logsight-operations-overview?embed=true&_g=%28%29&hide-filter-bar=true"
+  GRAFANA_URL: "/grafana/goto/bg7kwwut44cg0c?orgId=1"

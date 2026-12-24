@@ -17,6 +17,7 @@ const statusRoutes = require("./routes/statusRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const healthRoutes = require("./routes/health");
+const configRoutes = require("./routes/configRoutes");
 const { mountSwagger } = require("./config/swagger");
 const { initializeNotificationSocket } = require("./sockets/notificationSocket");
 const { ensureUserRoles, getAdminUserIds } = require("./Auth/admin");
@@ -162,6 +163,7 @@ async function startServer() {
         app.use("/api/dashboard", dashboardRoutes);
         app.use("/api/notifications", notificationRoutes);
         app.use("/api/admin/users", adminUserRoutes);
+        app.use("/api/config", configRoutes);
         app.use("/health", healthRoutes);
 
         // ==========================

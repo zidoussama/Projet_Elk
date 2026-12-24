@@ -17,6 +17,7 @@ import SessionPage from './pages/Settings/sessions/SessionPage'
 import NotificationSettingsPage from './pages/Settings/Notifications/NotificationSettingsPage'
 import TemporaryPasswordChangePage from './pages/auth/TemporaryPasswordChangePage'
 import AccountProvisioningPage from './pages/admin/AccountProvisioningPage'
+import MetricsPage from './pages/metreics/MetricsPage'
 import api from './api/axios'
 
 function getCurrentRoute(): string {
@@ -33,7 +34,7 @@ function getCurrentRoute(): string {
   if (hash === '' || hash === '#' || hash === '#dashboard') return '#dashboard'
   if (hash === '#admin-users') return hash
   if (hash === '#settings' || hash === '#password-security' || hash === '#sessions' || hash === '#notification-settings') return hash
-  if (hash === '#upload' || hash === '#files' || hash === '#search' || hash === '#history' || hash === '#kibana') return hash
+  if (hash === '#upload' || hash === '#files' || hash === '#search' || hash === '#history' || hash === '#metrics' || hash === '#kibana' ) return hash
   return 'not-found'
   
 }
@@ -123,6 +124,7 @@ function App() {
   if (activePage === '#history') return <SearchHistoryPage />
   if (activePage === '#dashboard') return <Dashboard />
   if (activePage === '#kibana') return <KibanaDashboard />
+  if (activePage === '#metrics') return <MetricsPage />
   if (activePage === '#settings') return <AccountSettingsPage />
   if (activePage === '#password-security') return <PasswordSecurityPage />
   if (activePage === '#sessions') return <SessionPage />

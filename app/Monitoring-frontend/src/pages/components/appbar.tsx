@@ -26,7 +26,7 @@ const navigation: { label: AppNavItem; href: string; icon: typeof LayoutDashboar
   { label: 'Search', href: '#search', icon: Search },
   { label: 'History', href: '#history', icon: Clock3 },
   { label: 'Kibana', href: '#kibana', icon: ChevronsRight },
-  { label: 'metrics', href: '#metrics', icon: BarChart3 },
+  { label: 'Metrics', href: '#metrics', icon: BarChart3 },
 ]
 
 function AppBar({

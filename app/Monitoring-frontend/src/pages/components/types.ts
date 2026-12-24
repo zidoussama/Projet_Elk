@@ -5,7 +5,7 @@ export type AppNavItem =
   | 'Search'
   | 'History'
   | 'Kibana'
-  | 'metrics'
+  | 'Metrics'
   | 'Users'
   | 'Settings'
 
