@@ -31,7 +31,7 @@ spec:
               topologyKey: kubernetes.io/hostname
       containers:
         - name: backend
-          image: logsight/backend:local
+          image: oussamazid/monitoring-backend:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
